@@ -36,10 +36,10 @@ test('Worker handshake and rendering-only UI association', async () => {
   const { tools } = await rpc('tools/list', {});
   assert.deepEqual(tools.map(tool => tool.name).sort(), [
     'get_assets', 'get_entities', 'get_interactions', 'get_unlocks',
-    'list_entities', 'render_entities', 'search_entities',
+    'list_entities', 'render_assets', 'render_entities', 'search_entities',
   ]);
   assert.deepEqual(tools.filter(tool => tool._meta?.ui?.resourceUri).map(tool => [tool.name, tool._meta.ui.resourceUri]),
-    [['render_entities', RESOURCE_URI]]);
+    [['render_entities', RESOURCE_URI], ['render_assets', RESOURCE_URI]]);
 });
 
 test('comparison, exact CDN, and fallback data agree across transport', async () => {

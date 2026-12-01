@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -38,7 +38,7 @@ test('every public tool publishes schema-conforming output and research starts o
  const edition='repentance-plus';
  const cases={
   search_entities:{queries},list_entities:{type:'collectible',limit:4},get_entities:{ids,edition,patch:'unknown'},
-  get_assets:{ids},get_interactions:{ids,edition},get_unlocks:{ids,edition},render_entities:{ids,edition,includeInteractions:true},
+  get_assets:{ids},get_interactions:{ids,edition},get_unlocks:{ids,edition},render_entities:{ids,edition,includeInteractions:true},render_assets:{ids,edition},
  };
  for(const [op,args] of Object.entries(cases)) {
   const output=executeTool(catalog,knowledge,op,args);
@@ -58,4 +58,26 @@ test('engine, tool, and UI imports respect ownership boundaries',()=>{
  assert.ok(importsOf('server/engines/').every(x=>x.startsWith('./')));
  assert.ok(importsOf('server/tools/').every(x=>x==='zod'||x.startsWith('./')||x.startsWith('../engines/')));
  assert.deepEqual(importsOf('ui/').sort(),['../server/engines/presentation-engine.mjs','@modelcontextprotocol/ext-apps'].sort());
+});
+
+
+test('hosted overlay keeps both pointers without restoring desktop-only MCP config',()=>{
+ const temp=mkdtempSync(join(tmpdir(),'isaac-hosted-test-'));
+ const name='gpt-f0b041cc12f03e90c310e1a4f6ae526a',apps='./.app.json';
+ const iface={displayName:'Book of Revelations',defaultPrompt:['One','Two','Three']};
+ const mapping={apps:{isaac:{id:'asdk_app_fixture01'}}};
+ const write=(n,body)=>{const p=join(temp,n);writeFileSync(p,JSON.stringify(body));return p};
+ try {
+  const baseline=write('baseline.json',{name,extensions:{'com.openai':{apps,interface:iface}}});
+  const legacy=write('legacy.json',{name,skills:'./skills',mcpServers:'./.mcp.json'});
+  const out=join(temp,'pkg');
+  stagePlugin(out,{baseline,legacy,apps:write('app.json',mapping),version:'0.48.2'});
+  assert.deepEqual(readdirSync(out).sort(),['.app.json','.codex-plugin','plugin.json','skills']);
+  const read=p=>JSON.parse(readFileSync(join(out,p),'utf8'));
+  assert.deepEqual(read('.app.json'),mapping);
+  assert.equal(read('plugin.json').extensions['com.openai'].apps,apps);
+  assert.deepEqual(read('plugin.json').extensions['com.openai'].interface.defaultPrompt,iface.defaultPrompt);
+  assert.equal(read('.codex-plugin/plugin.json').apps,apps);
+  assert.equal(read('.codex-plugin/plugin.json').mcpServers,undefined);
+ } finally {rmSync(temp,{recursive:true,force:true});}
 });

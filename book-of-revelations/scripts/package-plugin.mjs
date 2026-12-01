@@ -12,7 +12,7 @@ const write=(path,value)=>writeFileSync(path,JSON.stringify(value,null,2)+'\n');
 const compact=(path,head,rows)=>writeFileSync(path,
   JSON.stringify(head).slice(0,-1)+',"entities":[\n'+rows.map(row=>JSON.stringify(row)).join(',\n')+'\n]}\n');
 
-export function stagePlugin(out,{baseline,legacy,version='0.48.0'}={}) {
+export function stagePlugin(out,{baseline,legacy,apps,version='0.48.2'}={}) {
   mkdirSync(out,{recursive:true});
   if(readdirSync(out).length)throw new Error('Choose a new, empty package directory');
   const template=read(join(src,'plugin.json'));
@@ -25,14 +25,25 @@ export function stagePlugin(out,{baseline,legacy,version='0.48.0'}={}) {
     ...base.extensions['com.openai'],interface:{...currentInterface,shortDescription:'Isaac item lookup, comparisons, and sprites',longDescription:copy},
   }}};
   write(join(out,'plugin.json'),next);
-  cpSync(join(src,'mcp.json'),join(out,'mcp.json'));
+  const hosted=base.extensions['com.openai'].apps;
+  if(hosted) {
+    if(hosted!=='./.app.json'||!apps)throw new Error('Pass the verified .app.json with --apps for a hosted package');
+    const mapping=read(apps);
+    if(!mapping.apps||!Object.keys(mapping.apps).length||Object.values(mapping.apps).some(x=>!/^asdk_app_[a-z0-9]+$/.test(x?.id??'')))throw new Error('Invalid hosted app mapping');
+    write(join(out,'.app.json'),mapping);
+  }else {
+    if(apps)throw new Error('An app mapping requires its manifest pointer');
+    cpSync(join(src,'mcp.json'),join(out,'mcp.json'));
+  }
   cpSync(join(src,'skills'),join(out,'skills'),{recursive:true});
   // Compatibility releases overlay the already installed icon; this script never copies private art into Git.
   if(legacy) {
     const prior=read(legacy);
     if(prior.name!==base.name)throw new Error('Manifest identity mismatch');
     mkdirSync(join(out,'.codex-plugin'));
-    write(join(out,'.codex-plugin/plugin.json'),{...prior,version,description:copy,interface:next.extensions['com.openai'].interface});
+    const compat={...prior,version,description:copy,interface:next.extensions['com.openai'].interface};
+    if(hosted){compat.apps=hosted;delete compat.mcpServers;}
+    write(join(out,'.codex-plugin/plugin.json'),compat);
   }
   const ref=join(out,'skills/gameplay-analysis/references');
   const dir=join(ref,'catalog');mkdirSync(dir,{recursive:true});
@@ -54,8 +65,8 @@ export function stagePlugin(out,{baseline,legacy,version='0.48.0'}={}) {
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   const args=process.argv.slice(2);
-  if(args.length%2)throw new Error('Use --out DIR [--baseline FILE] [--legacy FILE] [--version VERSION]');
+  if(args.length%2)throw new Error('Use --out DIR [--baseline FILE] [--legacy FILE] [--apps FILE] [--version VERSION]');
   const opt=Object.fromEntries(Array.from({length:args.length/2},(_,i)=>[args[2*i].slice(2),args[2*i+1]]));
-  if(!opt.out||Object.keys(opt).some(k=>!['out','baseline','legacy','version'].includes(k)))throw new Error('Invalid package arguments');
+  if(!opt.out||Object.keys(opt).some(k=>!['out','baseline','legacy','apps','version'].includes(k)))throw new Error('Invalid package arguments');
   stagePlugin(resolve(opt.out),opt);
 }

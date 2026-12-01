@@ -1,5 +1,7 @@
 import {researchGap} from '../engines/research-policy.mjs';
 import {search,list,getAssets,get,interactions,unlocks,project} from '../engines/engine.mjs';
+import {getSemanticIcons} from '../engines/asset-engine.mjs';
+import {inputSchemas} from './schemas.mjs';
 export function executeTool(c,k,name,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Expected arguments object');
  switch(name){
@@ -20,7 +22,29 @@ export function executeTool(c,k,name,p={}){
   if(data.results.some(r=>r.status!=='verified')) data.research=researchGap(p.edition,'One or more requested prerequisites are not verified.');
   return data;
  }
- case 'render_entities': return project(get(c,k,p.ids,{edition:p.edition,patch:p.patch}),{layout:p.layout,interactions:p.includeInteractions&&p.ids.length>=2&&p.ids.length<=16?interactions(k,p.ids,p.edition):null});
+ case 'render_entities': {
+  p=renderInput(name,p);
+  const data=get(c,k,p.ids,{edition:p.edition,patch:p.patch});
+  return project(data,{layout:p.layout,presentation:p.presentation??null,icons:getSemanticIcons(c),
+   interactions:p.includeInteractions&&p.ids.length>=2&&p.ids.length<=16?interactions(k,p.ids,p.edition):null});
+ }
+ case 'render_assets': {
+  p=renderInput(name,p);
+  if(p.assetId&&p.ids.length!==1)throw Error('Specify one entity when selecting an asset ID');
+  const data=get(c,k,p.ids,{edition:p.edition,patch:p.patch});
+  if(p.assetId&&!data.results[0]?.assets?.some(a=>a.id===p.assetId))throw Error('Invalid asset ID for the selected entity');
+  return project(data,{layout:p.ids.length===1?'detail':'collection',assetChoice:p.assetId,
+   presentation:{mode:'composable',components:[{type:'sprite',...(p.style?{style:p.style}:{})}]}});
+ }
  default: throw Error('Unknown operation');
  }
+}
+
+function renderInput(name,p){
+ const parsed=inputSchemas[name].safeParse(p);
+ if(!parsed.success){
+  const issue=parsed.error.issues[0];
+  throw Error('Invalid presentation arguments: '+[issue.path.join('.'),issue.message].filter(Boolean).join(': '));
+ }
+ return parsed.data;
 }

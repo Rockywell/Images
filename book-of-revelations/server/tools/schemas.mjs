@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { presentation, style } from './presentation-schema.mjs';
 
 const id = z.string().min(1).max(512);
 const ids = z.array(id).min(1).max(32);
@@ -17,7 +18,8 @@ export const inputSchemas = {
   get_assets: z.object({ ids }),
   get_interactions: z.object({ ids:ids.min(2).max(16), edition }),
   get_unlocks: z.object({ ids, edition }),
-  render_entities: z.object({ ids, edition, patch:patch.optional(), layout:z.union([layout,z.literal('auto')]).optional(), includeInteractions:z.boolean().optional() }),
+  render_entities: z.object({ ids, edition, patch:patch.optional(), layout:z.union([layout,z.literal('auto')]).optional(), includeInteractions:z.boolean().optional(), presentation:presentation.optional() }),
+  render_assets: z.strictObject({ ids, edition, patch:patch.optional(), assetId:id.optional().describe('An exact registered asset ID from get_assets; valid only when rendering a single entity. Omit to use each original sprite.'), style:style.optional() }),
 };
 
 const source=z.object({name:z.string(),url:z.url(),use:z.string()});
@@ -29,6 +31,10 @@ const status=z.enum(['not-found','indexed-only','edition-only','verified-mechani
 const interactionRecord=z.looseObject({ids,editions:z.array(edition),summary:z.string(),sources:z.array(z.url())});
 const interactions=z.object({edition,status:z.enum(['partial-documented','not-documented']),complete:z.literal(false),matches:z.array(interactionRecord),research:research.optional()});
 const knowledgeHeader={edition,patch:patch.nullable(),datasetRevision:revision,knowledgeRevision:z.string()};
+const renderResult=z.object({schemaVersion:z.literal(1),...knowledgeHeader,layout,
+  cards:z.array(z.looseObject({id,name:z.string(),status,sprite:asset.nullable(),assets:z.array(asset)})),
+  interactions:interactions.nullable(),presentation:presentation.nullable(),icons:z.record(z.string(),z.unknown()),statMeta:z.record(z.string(),z.unknown()),
+});
 export const outputSchemas={
   search_entities:z.object({datasetRevision:revision,results:z.array(z.object({query:z.string(),status:z.enum(['not-found','ambiguous','exact','candidate']),total:count,topMatches:count,matches:z.array(entity.extend({score:count}))}))}),
   list_entities:z.object({datasetRevision:revision,total:count,offset:count,nextOffset:count.nullable(),results:z.array(entity)}),
@@ -36,5 +42,6 @@ export const outputSchemas={
   get_assets:z.object({datasetRevision:revision,results:z.array(z.object({id,status:z.enum(['not-found','no-assets','found']),assets:z.array(asset)}))}),
   get_interactions:interactions,
   get_unlocks:z.object({...knowledgeHeader,results:z.array(z.object({id,status:z.enum(['verified','unknown','not-found']),unlock:z.union([z.string(),z.array(z.string())]).nullable(),sources:z.array(z.url())})),research:research.optional()}),
-  render_entities:z.object({schemaVersion:z.literal(1),...knowledgeHeader,layout,cards:z.array(z.looseObject({id,name:z.string(),status,sprite:asset.nullable(),assets:z.array(asset)})),interactions:interactions.nullable()}),
+  render_entities:renderResult,
+  render_assets:renderResult,
 };

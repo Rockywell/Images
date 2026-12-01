@@ -1,6 +1,53 @@
-export function project(d,{layout='auto',interactions=null}={}){
- if(!['auto','detail','comparison','collection'].includes(layout))throw Error('Unknown layout');
+// Transport-neutral view model. The widget reuses this after edition changes.
+import {iconDefinitions} from './semantic-icons.mjs';
+const meta=(concept,label,format='delta',direction='higher')=>({concept,label,color:iconDefinitions[concept].color,format,direction});
+export const statMeta=Object.freeze({
+ damage:meta('damage','Damage'), flatDamage:meta('damage','Flat damage'),
+ damageMultiplier:meta('damage','Damage multiplier','multiplier'),
+ tears:meta('tears','Tears'), fireRate:meta('tears','Fire rate'), fireRateMultiplier:meta('tears','Fire rate multiplier','multiplier'), tearDelay:meta('tears','Tear delay','delta','lower'),
+ shotSpeed:meta('shotSpeed','Shot speed'), range:meta('range','Range'), speed:meta('speed','Movement speed'), movementSpeed:meta('speed','Movement speed'), luck:meta('luck','Luck'),
+ health:meta('health','Health'), redHeartContainers:meta('redHeart','Red hearts'), soulHearts:meta('soulHeart','Soul hearts'), blackHearts:meta('blackHeart','Black hearts'),
+ bombs:meta('bombs','Bombs'), keys:meta('keys','Keys'), coins:meta('coins','Coins'),
+ activeCharge:meta('activeCharge','Active charge','number','neutral'), quality:meta('quality','Quality','number','neutral'),
+ auraDamagePerTick:meta('damage','Aura damage/tick','number','neutral'), auraTicksPerSecond:meta('tears','Aura ticks/sec','number','neutral'),
+ beamDamageTicks:meta('damage','Beam ticks','number','neutral'), beamDurationSecondsApprox:meta('tears','Beam duration (s)','number','neutral'),
+});
+// Map only documented bundled effects. Never infer mechanics from free-form labels.
+const effectConcepts=new Map([
+ ['Adds a filled red-heart container and restores red-heart health.',['redHeart']],
+ ['Homing tears.',['homing']],
+ ['Homing tears with a damaging aura that scales with tear size.',['homing']],
+ ['Charged piercing, spectral beam replaces tears.',['activeCharge','piercing','spectral']],
+ ['A second copy increases beam width and damage; further copies add flat damage.',['damage']],
+]);
+const wikiOrigin='https://bindingofisaacrebirth.wiki.gg';
+const verifiedArticles=new Map([
+ ['pickup:indexed:Pickups%2FHearts%2FBlended%20Heart','/wiki/Blended_Heart'],
+ ['pickup:indexed:Pickups%2FHearts%2FBlack%20Heart','/wiki/Black_Heart'],
+]);
+function wikiLink(sources,id) {
+ for(const src of sources) {
+  try {const url=new URL(src);if(url.origin===wikiOrigin&&url.pathname.startsWith('/wiki/')&&!url.search)return url.href;} catch {}
+ }
+ return verifiedArticles.has(id)?wikiOrigin+verifiedArticles.get(id):null;
+}
+const roleRenderers=['auto','detail','comparison','collection'];
+export function project(d,{layout='auto',interactions=null,presentation=null,icons={},assetChoice=null}={}){
+ if(!roleRenderers.includes(layout))throw Error('Unknown layout');
  const resolved=layout==='auto'?(d.results.length===1?'detail':'comparison'):layout;
  if(resolved==='detail'&&d.results.length!==1)throw Error('Detail requires one entity');
- return {schemaVersion:1,edition:d.edition,patch:d.patch??null,datasetRevision:d.datasetRevision,knowledgeRevision:d.knowledgeRevision,layout:resolved,cards:d.results.map(r=>({id:r.id,name:r.entity?.name??r.id,type:r.entity?.type??null,subtype:r.entity?.subtype??null,status:r.status,quality:r.facts?.quality??null,quote:r.facts?.quote??null,stats:r.facts?.stats??{},effects:r.facts?.effects??[],pools:r.facts?.pools??[],sources:r.facts?.sources??[],sprite:r.assets?.find(a=>a.role==='sprite')??null,assets:r.assets??[],notes:r.notes??[],related:r.related??[]})),interactions};
+ return {
+  schemaVersion:1,edition:d.edition,patch:d.patch??null,datasetRevision:d.datasetRevision,
+  knowledgeRevision:d.knowledgeRevision,layout:resolved,presentation,icons,statMeta,interactions,
+  cards:d.results.map(r=>{
+   const sources=r.facts?.sources??[], assets=r.assets??[];
+   const sprite=assetChoice?assets.find(a=>a.id===assetChoice)??null:assets.find(a=>a.role==='sprite')??null;
+   const name=r.entity?.name??r.id, wikiUrl=wikiLink(sources,r.id);
+   return {id:r.id,name,type:r.entity?.type??null,subtype:r.entity?.subtype??null,status:r.status,
+    quality:r.facts?.quality??null,quote:r.facts?.quote??null,stats:r.facts?.stats??{},effects:r.facts?.effects??[],
+    effectConcepts:(r.facts?.effects??[]).map(effect=>effectConcepts.get(effect)??[]),
+    pools:r.facts?.pools??[],sources,sprite,assets,notes:r.notes??[],related:r.related??[],wikiUrl,
+    wikiSearchUrl:r.entity&&!wikiUrl?wikiOrigin+'/wiki/Special:Search?search='+encodeURIComponent(name):null};
+  }),
+ };
 }
