@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import {catalog,knowledge} from './lookup.mjs';
+const out=new URL('../server/transport/generated/',import.meta.url);mkdirSync(out,{recursive:true});
+writeFileSync(new URL('data.mjs',out),'export const catalog='+JSON.stringify(catalog)+';\nexport const knowledge='+JSON.stringify(knowledge)+';\n');
+const bundle=await build({entryPoints:[fileURLToPath(new URL('../ui/widget.mjs',import.meta.url))],bundle:true,platform:'browser',format:'esm',write:false,minify:true});
+const js=bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const css=readFileSync(new URL('../ui/widget.css',import.meta.url),'utf8');
+const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book of Revelations</title><style>'+css+'</style><body><main id="app" aria-live="polite"><p>Loading Isaac entities…</p></main><script type="module">'+js+'</script></body></html>';
+writeFileSync(new URL('widget.mjs',out),'export default '+JSON.stringify(html)+';\n');

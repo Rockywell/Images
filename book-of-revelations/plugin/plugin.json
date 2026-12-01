@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "book-of-revelations",
+  "version": "0.48.0",
+  "description": "Version-aware Binding of Isaac mechanics, comparisons, and interactive cards with original sprites.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Book of Revelations",
+        "shortDescription": "Isaac item lookup, comparisons, and sprites",
+        "category": "Entertainment",
+        "defaultPrompt": [
+          "What does Sacred Heart do?",
+          "Compare Sacred Heart, Godhead, and Brimstone."
+        ],
+        "longDescription": "Version-aware Binding of Isaac mechanics, comparisons, and interactive cards with original sprites."
+      }
+    }
+  }
+}

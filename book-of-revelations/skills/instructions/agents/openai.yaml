@@ -1,4 +1,0 @@
-interface:
-  display_name: Isaac Entity Catalog
-  short_description: Resolve game entities and sprites
-  default_prompt: What does Sacred Heart do?

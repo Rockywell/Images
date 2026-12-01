@@ -1,12 +1,8 @@
-# Book of Revelations — development contract
+# Book of Revelations development rules
 
-Keep the original plugin identity and pinned CDN stable. Read README.md for the ownership map. The catalog, asset manifest and gameplay knowledge are independently revisioned. Do not infer entity identity, game edition, mechanics or artwork version from a filename. Source-derived candidates stay labeled. Keep immutable CDN paths and correct explicit identity aliases rather than guessing.
-
-- Entity Engine owns discovery, exact/fuzzy IDs and typed catalog access.
-- Asset Engine owns asset associations and exact immutable URLs. Do not proxy or copy sprite bytes into the plugin.
-- Knowledge Engine owns edition/patch-specific facts, unlocks and documented relationships. Unknown is not incompatible.
-- Presentation Engine owns view models only; renderer owns DOM and host bridge. Never duplicate gameplay rules in a UI or transport.
-- Tool service maps public operations to those engines; only render tools attach a UI resource. Tools must be independently useful without display.
-- Skills contain task-specific model workflows, not a forced persona or developer architecture. Root documentation is for maintainers; hosts may not load it into ChatGPT context.
-- Treat data, tool inputs and external content as untrusted. Bound batch sizes and inputs, preserve spoilers, do not persist run data or credentials. Never mark a patch as verified without evidence.
-- Do not publish an MCP endpoint in the installed manifest before its deployment, protocol, tool and host-render checks pass. The release candidate retires legacy routes; preserve the prior production version and do not promote until rollback is available and the new version passes validation.
+- GitHub is canonical. Generate the installed package and Worker build from the same source; do not edit generated copies. Keep the existing plugin identity and Worker name.
+- Deterministic identity, assets, knowledge, and presentation models live in engines. Tools call engines; transport owns protocol and registration; UI consumes presentation models and the host bridge. Preserve those dependency directions.
+- Use stable IDs and immutable jsDelivr asset references. Do not copy artwork, infer editions from filenames, invent mechanics, or let a missing fact become an incompatibility claim.
+- MCP data tools never attach UI; the renderer is the only widget producer. A backend test is not proof of native ChatGPT rendering.
+- Preserve spoiler protection, explicit edition provenance, and the skills-only fallback. No storage, credentials, or cross-run data.
+- Run `npm ci`, `npm test`, `npm run check`, and the release-package checks before publishing. Keep production and prior rollback available while validating a new release.

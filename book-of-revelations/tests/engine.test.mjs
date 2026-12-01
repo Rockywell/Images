@@ -1,5 +1,5 @@
-import {catalog,knowledge} from "../skills/instructions/scripts/lookup.mjs";
-import {search,get,interactions,unlocks,project} from "../skills/instructions/scripts/engine.mjs";
+import {catalog,knowledge} from "../scripts/lookup.mjs";
+import {search,get,interactions,unlocks,project} from "../server/engines/engine.mjs";
 function test(c,k){let passed=[];const check=(name,x)=>{if(!x)throw Error("FAIL "+name);passed.push(name)};const ids=new Set(c.entities.map(e=>e.id));
  check("all legacy paths",c.assets.length===1356);check("unique entity IDs",ids.size===c.entities.length);check("asset owners",c.assets.every(a=>ids.has(a.entityId)));check("immutable CDN",c.assetBase.startsWith("https://cdn.jsdelivr.net/gh/Rockywell/Images@"+c.sourceRevision+"/"));
  check("hairball alias",search(c,["Guppy's Hair Ball"])[0].matches[0]?.name==="Guppy's Hairball");check("exact and fuzzy",search(c,["Sacred Heart","Sacrd Hart"]).every(x=>x.matches[0]?.id==="collectible:182"));check("Isaac ambiguity",search(c,["Isaac"])[0].status==="ambiguous");check("typed lookup",search(c,["Isaac"],{type:"character"})[0].status==="exact");check("Blue Baby ambiguity",search(c,["???"])[0].status==="ambiguous");check("reverse tarot",search(c,["0 - The Fool"])[0].matches[0].id!==search(c,["0 - The Fool?"])[0].matches[0].id);

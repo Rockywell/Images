@@ -1,0 +1,8 @@
+{
+  // Existing production Worker. Upload and test a version before routing production traffic.
+  "name": "isaac",
+  "main": "server/transport/worker.mjs",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true
+}
