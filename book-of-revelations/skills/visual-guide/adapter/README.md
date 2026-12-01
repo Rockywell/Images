@@ -1,12 +1,11 @@
-# Optional MCP renderer — deployment candidate
+# Book of Revelations MCP renderer
 
-This adapter wraps the same shared engines and generated catalog; it is not a separate gameplay database. It registers six data tools and one rendering tool. The widget shows actual pinned remote art via img tags, supports GIF play on demand, responsive comparison/collection layouts, stat and pool details, canonical links, and edition switching through data tools without remounting. Interaction display is deliberately limited to documented records. No invented simulation, permanent run history or complete unlock graph is claimed.
+The adapter serves the same generated catalog and knowledge as the private plugin. It registers six read-only data tools and one render tool. Only `render_entities` attaches the UI resource. Sprites and animations load directly from the revision-pinned CDN. Relationship navigation follows only documented, same-edition interactions; the bundled mechanics remain a three-item seed. There is no storage or persistent run tracking.
 
-## Preview gate
+## Verification and deployment
 
-1. Use a source checkout containing the current lookup shards and all sibling engine modules. Run `npm install` here and commit the generated dependency lockfile to the source repo. Run `npm run build` and `npm test`, then `npm run dev`; connect MCP Inspector to local `/mcp`.
-2. `tools/list` must expose all seven tools; verify only `render_entities` has the UI URI. `resources/read` must return the app MIME and exact CDN resource CSP. Test Sacred Heart, then Brimstone + Godhead + Sacred Heart using Repentance+. Test unknown data, wrong patch, spoofed IDs and missing art. Check the actual rendered iframe and animations rather than claiming success from tool results alone.
-3. The example Wrangler name is intentionally `isaac-mcp-preview`, not production `isaac`. Provision only a new preview endpoint after approval, never overwrite the old Worker. Once its actual HTTPS `/mcp` URL is verified, configure `mcp.json` for the existing plugin; do not guess a URL or connect an undeployed server. Keep the legacy Worker routes untouched.
-4. Test in the intended ChatGPT host: exact inline sprite, comparison in one component, version switching without remount, optional animated sprites, and fallback for no UI. Only after that consider moving the adapter to the legacy Worker or retiring `/image` and `/search` separately.
-
-The source uses the documented stateless MCP SDK, Zod, and MCP Apps bridge. Dependencies and Cloudflare runtime are not installed in the offline authoring environment; no deployment has been attempted. The build packages JSON references, not image bytes.
+1. Run `npm ci`, `npm test`, and `npm run check` in this directory. The suite checks the real Worker request handler and generated widget resource as well as the transport-neutral engines. It does not prove ChatGPT mounts the widget.
+2. Check the current `isaac` deployment and save its version, bundle where practical, and configuration for rollback. Keep traffic on the existing version while uploading and checking the new version. Do not create another Worker. A Version URL is useful for the stateless endpoint; it is not an isolated environment or a substitute for host testing.
+3. Verify initialization, the seven tools, resources/read, exact sprite URLs, and the Repentance+ comparison. Confirm that the existing private plugin can take the MCP connection without changing its identity. Do not create another plugin if it cannot.
+4. Promote only the tested version, then check the same production host at `/mcp` and verify the existing plugin mounts one native comparison with the exact Sacred Heart sprite, GIF playback, and the edition selector. If production or host integration fails, restore the earlier Worker version and retain the installed plugin's fallback.
+5. After promotion, `/image` and `/search` intentionally return 404. There are no Worker storage bindings, no image proxy, and no private data on this read-only endpoint.

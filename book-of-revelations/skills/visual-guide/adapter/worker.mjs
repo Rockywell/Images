@@ -24,4 +24,4 @@ export function createServer(){
 }
 // SDK-managed stateless transport; no storage, auth tokens, legacy route rewrites or proxy image bytes.
 const handle=createMcpHandler(createServer);
-export default {fetch(request,env,ctx){const u=new URL(request.url);if(u.pathname!=='/mcp')return new Response('Book of Revelations MCP preview. Use /mcp.',{status:u.pathname==='/'?200:404});if(request.headers.get('content-length')>65536)return new Response('Request too large',{status:413});return handle(request,env,ctx)}};
+export default {fetch(request,env,ctx){const u=new URL(request.url);if(u.pathname!=='/mcp')return new Response('Book of Revelations MCP. Use /mcp.',{status:u.pathname==='/'?200:404});if(request.headers.get('content-length')>65536)return new Response('Request too large',{status:413});return handle.fetch(request)}};

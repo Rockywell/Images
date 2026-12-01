@@ -1,6 +1,6 @@
 # Book of Revelations
 
-A modular, read-only Binding of Isaac knowledge plugin, not a simulated standalone chatbot. Repentance and Repentance+ are separate. GitHub is the source of truth; jsDelivr serves all art directly. Cloudflare is optional transport only. The current release uses skills and bundled data; registered MCP tools and exact inline artwork require the separately deployed adapter.
+A modular, read-only Binding of Isaac knowledge plugin, not a simulated standalone chatbot. Repentance and Repentance+ are separate. GitHub is the source of truth; jsDelivr serves all art directly. Cloudflare is optional transport only. The private plugin keeps bundled data as fallback. Registered MCP tools and exact inline artwork require a verified adapter connection.
 
 ## Ownership
 
@@ -21,4 +21,4 @@ MCP contract: `search_entities`, `list_entities`, `get_entities`, `get_assets`, 
 
 ## Repository release
 
-This branch mirrors the private v0.46.0 code and skills; the source manifest is a standalone example, not the private plugin's account identity. Apply updates to the current plugin through its verified editable release. The `source/rebuild.mjs` pipeline still owns generation of the existing catalog. The MCP deployment candidate is under `skills/visual-guide/adapter/`; it is not deployed. Run its independent fixture suite with `node --test book-of-revelations/skills/visual-guide/adapter/tests.mjs`. The actual installed catalog was checked separately for 1,354 entity identities, 1,356 asset references (48 GIF records), matching revisions and valid paths. Package icon and account metadata are preserved in the existing private plugin, not copied into this repository.
+This branch mirrors the private v0.46.0 code and skills; the source manifest is a standalone example, not the private plugin's account identity. Apply updates to the current plugin through its verified editable release. The `source/rebuild.mjs` pipeline still owns generation of the existing catalog. The adapter release candidate is under `skills/visual-guide/adapter/`, with a committed lockfile and local transport tests. Run `npm ci` and `npm test` from that directory. Deployment and actual ChatGPT rendering must be verified separately. The actual installed catalog was checked separately for 1,354 entity identities, 1,356 asset references (48 GIF records), matching revisions and valid paths. Package icon and account metadata are preserved in the existing private plugin, not copied into this repository.
