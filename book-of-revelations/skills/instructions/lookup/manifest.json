@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "6600715c6ff508bf372c65315ac4197859e943ee",
+  "assetBase": "https://cdn.jsdelivr.net/gh/Rockywell/Images@6600715c6ff508bf372c65315ac4197859e943ee/",
+  "entityCount": 1354,
+  "assetCount": 1356,
+  "knowledgeRevision": "2026-12-01-seed.1",
+  "verifiedMechanicsEntities": 3,
+  "editions": [
+    "repentance",
+    "repentance-plus"
+  ],
+  "shards": [
+    {
+      "range": "a-f",
+      "path": "catalog/a-f.json",
+      "entityCount": 454
+    },
+    {
+      "range": "g-l",
+      "path": "catalog/g-l.json",
+      "entityCount": 244
+    },
+    {
+      "range": "m-r",
+      "path": "catalog/m-r.json",
+      "entityCount": 268
+    },
+    {
+      "range": "s-z",
+      "path": "catalog/s-z.json",
+      "entityCount": 371
+    },
+    {
+      "range": "other",
+      "path": "catalog/other.json",
+      "entityCount": 17
+    }
+  ],
+  "mechanics": "mechanics.json"
+}

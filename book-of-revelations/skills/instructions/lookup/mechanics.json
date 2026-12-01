@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-12-01-seed.1",
+  "entities": {
+    "collectible:182": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "quality": 4,
+        "quote": "Homing shots + DMG up",
+        "stats": {
+          "damageMultiplier": 2.3,
+          "flatDamage": 1,
+          "tears": -0.4,
+          "shotSpeed": -0.25,
+          "redHeartContainers": 1
+        },
+        "effects": [
+          "Adds a filled red-heart container and restores red-heart health.",
+          "Homing tears."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c182",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart"
+        ],
+        "verifiedOn": "2026-12-01"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "quality": 4,
+        "quote": "Homing shots + DMG up",
+        "stats": {
+          "damageMultiplier": 2.3,
+          "flatDamage": 1,
+          "tears": -0.4,
+          "shotSpeed": -0.25,
+          "redHeartContainers": 1
+        },
+        "effects": [
+          "Adds a filled red-heart container and restores red-heart health.",
+          "Homing tears."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c182",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart"
+        ],
+        "verifiedOn": "2026-12-01"
+      }
+    },
+    "collectible:331": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "quality": 4,
+        "quote": "God tears",
+        "stats": {
+          "damage": 0.5,
+          "tears": -0.3,
+          "shotSpeed": -0.3,
+          "auraDamagePerTick": 2,
+          "auraTicksPerSecond": 30
+        },
+        "effects": [
+          "Homing tears with a damaging aura that scales with tear size."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room"
+        ],
+        "unlock": "Earn all Hard Mode completion marks as The Lost.",
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c331",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Godhead"
+        ],
+        "verifiedOn": "2026-12-01"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "quality": 4,
+        "quote": "God tears",
+        "stats": {
+          "damage": 0.5,
+          "tears": -0.3,
+          "shotSpeed": -0.3,
+          "auraDamagePerTick": 2,
+          "auraTicksPerSecond": 30
+        },
+        "effects": [
+          "Homing tears with a damaging aura that scales with tear size."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room"
+        ],
+        "unlock": "Earn all Hard Mode completion marks as The Lost.",
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c331",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Godhead"
+        ],
+        "verifiedOn": "2026-12-01"
+      }
+    },
+    "collectible:118": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "quality": 4,
+        "quote": "Blood laser barrage",
+        "stats": {
+          "fireRateMultiplier": 0.3333333333333333,
+          "beamDamageTicks": 9,
+          "beamDurationSecondsApprox": 0.63
+        },
+        "effects": [
+          "Charged piercing, spectral beam replaces tears.",
+          "A second copy increases beam width and damage; further copies add flat damage."
+        ],
+        "pools": [
+          "Devil Room",
+          "Greed Devil Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c118",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone"
+        ],
+        "verifiedOn": "2026-12-01"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "quality": 4,
+        "quote": "Blood laser barrage",
+        "stats": {
+          "fireRateMultiplier": 0.3333333333333333,
+          "beamDamageTicks": 9,
+          "beamDurationSecondsApprox": 0.63
+        },
+        "effects": [
+          "Charged piercing, spectral beam replaces tears.",
+          "A second copy increases beam width and damage; further copies add flat damage."
+        ],
+        "pools": [
+          "Devil Room",
+          "Greed Devil Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c118",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone"
+        ],
+        "verifiedOn": "2026-12-01"
+      }
+    }
+  },
+  "interactions": [
+    {
+      "ids": [
+        "collectible:118",
+        "collectible:182"
+      ],
+      "editions": [
+        "repentance"
+      ],
+      "summary": "Homing bends the full Brimstone beam toward enemies; Sacred Heart's damage modifiers apply.",
+      "sources": [
+        "https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone",
+        "https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart"
+      ]
+    },
+    {
+      "ids": [
+        "collectible:118",
+        "collectible:331"
+      ],
+      "editions": [
+        "repentance"
+      ],
+      "summary": "Godhead's homing and stat modifiers apply to Brimstone, but its aura does not.",
+      "sources": [
+        "https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone"
+      ]
+    }
+  ]
+}

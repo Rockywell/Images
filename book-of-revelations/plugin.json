@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "book-of-revelations",
+  "version": "0.1.0",
+  "description": "Read-only Binding of Isaac entity knowledge and sprite references.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Book of Revelations",
+        "shortDescription": "Isaac knowledge and sprites",
+        "category": "Entertainment",
+        "defaultPrompt": [
+          "What does Sacred Heart do?",
+          "Compare Sacred Heart, Godhead, and Brimstone."
+        ]
+      }
+    }
+  }
+}

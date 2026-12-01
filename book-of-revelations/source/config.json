@@ -1,0 +1,37 @@
+{
+  "revision": "6600715c6ff508bf372c65315ac4197859e943ee",
+  "repo": "Rockywell/Images",
+  "fixes": {
+    "Isaac/Items/Passive/Guppy's Hair Ball.png": {
+      "path": "Isaac/Items/Passive/Guppy's Hairball.png",
+      "name": "Guppy's Hairball"
+    }
+  },
+  "official": {
+    "Items/Passive/Sacred Heart": "collectible:182",
+    "Items/Passive/Godhead": "collectible:331",
+    "Items/Passive/Brimstone": "collectible:118"
+  },
+  "groups": {
+    "Bosses/Completion Mark Bosses/Mega Satan (Fight)": "Bosses/Completion Mark Bosses/Mega Satan",
+    "Bosses/Completion Mark Bosses/Great Gideon (Extra)": "Bosses/Great Gideon"
+  },
+  "aliases": {
+    "Bosses/Completion Mark Bosses/??? (Blue Baby)": [
+      "Blue Baby",
+      "???"
+    ],
+    "Characters/Vanilla/Blue Baby": [
+      "???"
+    ],
+    "Items/Passive/Guppy's Hair Ball": [
+      "Guppy's Hair Ball"
+    ],
+    "Items/Passive/Brimstone": [
+      "Brim"
+    ],
+    "Items/Passive/Sacred Heart": [
+      "SacredHeart"
+    ]
+  }
+}

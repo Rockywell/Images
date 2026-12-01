@@ -1,0 +1,160 @@
+[
+  {
+    "edition": "repentance-plus",
+    "datasetRevision": "6600715c6ff508bf372c65315ac4197859e943ee",
+    "layout": "detail",
+    "cards": [
+      {
+        "id": "collectible:182",
+        "name": "Sacred Heart",
+        "type": "collectible",
+        "status": "verified-mechanics",
+        "quality": 4,
+        "quote": "Homing shots + DMG up",
+        "stats": {
+          "damageMultiplier": 2.3,
+          "flatDamage": 1,
+          "tears": -0.4,
+          "shotSpeed": -0.25,
+          "redHeartContainers": 1
+        },
+        "effects": [
+          "Adds a filled red-heart container and restores red-heart health.",
+          "Homing tears."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c182",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart"
+        ],
+        "sprite": {
+          "id": "Isaac/Items/Passive/Sacred Heart.png",
+          "entityId": "collectible:182",
+          "role": "sprite",
+          "encodedPath": "Isaac/Items/Passive/Sacred%20Heart.png",
+          "mediaType": "image/png",
+          "edition": null,
+          "url": "https://cdn.jsdelivr.net/gh/Rockywell/Images@6600715c6ff508bf372c65315ac4197859e943ee/Isaac/Items/Passive/Sacred%20Heart.png"
+        }
+      }
+    ]
+  },
+  {
+    "edition": "repentance-plus",
+    "datasetRevision": "6600715c6ff508bf372c65315ac4197859e943ee",
+    "layout": "comparison",
+    "cards": [
+      {
+        "id": "collectible:182",
+        "name": "Sacred Heart",
+        "type": "collectible",
+        "status": "verified-mechanics",
+        "quality": 4,
+        "quote": "Homing shots + DMG up",
+        "stats": {
+          "damageMultiplier": 2.3,
+          "flatDamage": 1,
+          "tears": -0.4,
+          "shotSpeed": -0.25,
+          "redHeartContainers": 1
+        },
+        "effects": [
+          "Adds a filled red-heart container and restores red-heart health.",
+          "Homing tears."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c182",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart"
+        ],
+        "sprite": {
+          "id": "Isaac/Items/Passive/Sacred Heart.png",
+          "entityId": "collectible:182",
+          "role": "sprite",
+          "encodedPath": "Isaac/Items/Passive/Sacred%20Heart.png",
+          "mediaType": "image/png",
+          "edition": null,
+          "url": "https://cdn.jsdelivr.net/gh/Rockywell/Images@6600715c6ff508bf372c65315ac4197859e943ee/Isaac/Items/Passive/Sacred%20Heart.png"
+        }
+      },
+      {
+        "id": "collectible:331",
+        "name": "Godhead",
+        "type": "collectible",
+        "status": "verified-mechanics",
+        "quality": 4,
+        "quote": "God tears",
+        "stats": {
+          "damage": 0.5,
+          "tears": -0.3,
+          "shotSpeed": -0.3,
+          "auraDamagePerTick": 2,
+          "auraTicksPerSecond": 30
+        },
+        "effects": [
+          "Homing tears with a damaging aura that scales with tear size."
+        ],
+        "pools": [
+          "Angel Room",
+          "Greed Angel Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c331",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Godhead"
+        ],
+        "sprite": {
+          "id": "Isaac/Items/Passive/Godhead.png",
+          "entityId": "collectible:331",
+          "role": "sprite",
+          "encodedPath": "Isaac/Items/Passive/Godhead.png",
+          "mediaType": "image/png",
+          "edition": null,
+          "url": "https://cdn.jsdelivr.net/gh/Rockywell/Images@6600715c6ff508bf372c65315ac4197859e943ee/Isaac/Items/Passive/Godhead.png"
+        }
+      },
+      {
+        "id": "collectible:118",
+        "name": "Brimstone",
+        "type": "collectible",
+        "status": "verified-mechanics",
+        "quality": 4,
+        "quote": "Blood laser barrage",
+        "stats": {
+          "fireRateMultiplier": 0.3333333333333333,
+          "beamDamageTicks": 9,
+          "beamDurationSecondsApprox": 0.63
+        },
+        "effects": [
+          "Charged piercing, spectral beam replaces tears.",
+          "A second copy increases beam width and damage; further copies add flat damage."
+        ],
+        "pools": [
+          "Devil Room",
+          "Greed Devil Room",
+          "Ultra Secret Room"
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c118",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone"
+        ],
+        "sprite": {
+          "id": "Isaac/Items/Passive/Brimstone.png",
+          "entityId": "collectible:118",
+          "role": "sprite",
+          "encodedPath": "Isaac/Items/Passive/Brimstone.png",
+          "mediaType": "image/png",
+          "edition": null,
+          "url": "https://cdn.jsdelivr.net/gh/Rockywell/Images@6600715c6ff508bf372c65315ac4197859e943ee/Isaac/Items/Passive/Brimstone.png"
+        }
+      }
+    ]
+  }
+]
