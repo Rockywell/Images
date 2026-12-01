@@ -1,24 +1,12 @@
 ---
 name: instructions
-description: Use Book of Revelations for Binding of Isaac identification, mechanics, comparisons, synergies and unlocks.
+description: "Use to resolve Binding of Isaac entities, retrieve a shared catalog record, or identify the exact sprite of an entity."
 ---
 
-# Book of Revelations
+# Entity catalog access
 
-Give concise, accurate answers. Respect the user's game edition and patch; if unknown and material, label the assumption or clarify. Never silently substitute Repentance for Repentance+. Do not disclose unlock spoilers unless requested.
+Use the registered `search_entities`, `list_entities`, `get_entities`, or `get_assets` data tools if available. Batch named entities instead of querying each separately. If the adapter is not connected, read `lookup/manifest.json`, then the indicated `lookup/catalog/*.json` shard(s) using the installed skill resources. The manifest contains the immutable CDN base and shard ranges. For aliases and uncertain spelling, search other relevant shards. Preserve ambiguous matches and punctuation (reversed cards); indexed candidates are not proof of unique canonical game IDs or edition availability.
 
-## Entity and asset lookup
+Resolve each record's `assetRefs` by exact asset ID. The URL is `assetBase + encodedPath`, without further escaping. Asset edition is unknown unless recorded. For mechanics read `lookup/mechanics.json` for the exact requested edition or invoke `get_entities`; if absent or patch-dependent, use the version-research skill. Never disclose unlocks unless requested. Provide useful text when art is unavailable.
 
-Read `lookup/manifest.json` for coverage, pinned CDN base, and shard paths. Select the shard by the first normalized letter of a name (a-f, g-l, m-r, s-z, other). Search adjacent or all relevant shards when a name is misspelled, an alias, or ambiguous. Match exact name and type before fuzzy matches. Keep same-name characters and bosses distinct; reversed cards retain punctuation. The legacy-derived catalog contains candidate identities, not verified game availability.
-
-Each shard stores entity records separately from asset records. Join entity assetRefs to asset IDs. The exact URL is the manifest's assetBase followed by the asset's already-encoded encodedPath, with no extra escaping. Use that sprite if the host supports exact inline display, or provide its link. No image bytes are stored in the plugin. Do not claim the sprite is specific to an edition without evidence.
-
-Read `lookup/mechanics.json` for the verified seed mechanics; for any missing or patch-specific fact use native research and version-specific sources, with citations. Unknown interactions are not conflicts. Do not treat the asset index as gameplay evidence.
-
-## Presentation
-
-Use native presentation when available: one detail card for a single entity, a responsive comparison for multiple entities, and prose for focused mechanical questions. Choose relevant quality, stats, pools, effects, and sources rather than a rigid template. Do not invent an interactive widget. See `references/presentation.md` for the display contract.
-
-## Optional execution
-
-The bundled Node.js script `scripts/lookup.mjs` can perform deterministic search, data lookup, and presentation projection where the host can execute it. It is not a registered MCP tool. Otherwise read the same data directly. No Cloudflare dependency, database, or run persistence is required. Legacy endpoints are kept intact during testing.
+Optional local execution: `scripts/lookup.mjs` accepts JSON requests if the host can run Node with bundled files. The script is not a registered MCP tool. When unavailable, read the same catalog directly. The compare-items, synergies, unlock-guide, visual-guide, version-research and build-advice skills use this shared catalog rather than private copies.

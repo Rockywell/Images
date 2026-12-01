@@ -1,0 +1,8 @@
+{
+  // Separate preview Worker. Never replace the legacy `isaac` Worker.
+  "name": "isaac-mcp-preview",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true
+}

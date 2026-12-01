@@ -1,3 +1,3 @@
-# Presentation contract
+# Shared presentation projection
 
-Search, get, interactions and unlocks return structured data. The separate render operation returns a platform-neutral view model for native presentation, not a mounted widget. Use one detail card for a single entity, a comparison for multiple entities, and accessible labels. Missing art or mechanics must never block an answer. An optional future MCP adapter can expose these operations without owning the entity database or proxying sprite bytes. Host capability must be tested before adding an adapter.
+Data operations do not render. Use `visual-guide` for the current workflow and `skills/visual-guide/references/mcp-ui.md` for the transport contract. `presentation-engine.mjs` projects entity results into detail, comparison and collection view models, preserving all resolved asset references and evidence without unlock spoilers. Missing data remains unknown. The projection is not a mounted widget.

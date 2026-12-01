@@ -1,17 +1,24 @@
-# Book of Revelations — server-optional preview
+# Book of Revelations
 
-This is a source candidate for the existing migrated plugin, not an installed release. Do not replace its unknown current manifest or create a duplicate; resolve the editable backend ID and current files first. The example manifest is for standalone validation.
+A modular, read-only Binding of Isaac knowledge plugin, not a simulated standalone chatbot. Repentance and Repentance+ are separate. GitHub is the source of truth; jsDelivr serves all art directly. Cloudflare is optional transport only. The current release uses skills and bundled data; registered MCP tools and exact inline artwork require the separately deployed adapter.
 
-The original Isaac sprite tree remains the only image store. All 1356 indexed paths were validated against pinned Git tree 6600715c6ff508bf372c65315ac4197859e943ee, with the stale Guppy's Hairball path corrected. 1354 candidate entities include two grouped boss variants and three verified collectible IDs. The legacy files are untouched. The manifest stores only references, with a shared immutable CDN base; no sprites are copied. Unknown art edition remains unknown.
+## Ownership
 
-Mechanics coverage is a deliberately small three-item seed for two distinct editions; all other mechanics require native research. Run tracking is deferred. There is no MCP registration or Cloudflare dependency.
+| Path | Responsibility |
+|---|---|
+| `skills/instructions/lookup/` | Shared catalog, asset references, versioned mechanics (legacy resource path retained to preserve installed data) |
+| `skills/instructions/scripts/entity-engine.mjs` | Entity discovery and type filtering |
+| `skills/instructions/scripts/asset-engine.mjs` | Validated pinned CDN URL resolution |
+| `skills/instructions/scripts/knowledge-engine.mjs` | Edition-specific mechanics, interactions, unlocks |
+| `skills/instructions/scripts/presentation-engine.mjs` | Detail, comparison, collection and media view models |
+| `skills/instructions/scripts/tool-service.mjs` | Transport-neutral tool operations |
+| `skills/instructions/scripts/lookup.mjs` | Optional Node CLI and catalog loading |
+| `skills/compare-items/`, `skills/synergies/`, `skills/unlock-guide/`, `skills/visual-guide/`, `skills/version-research/`, `skills/build-advice/` | Focused runtime workflows |
 
-Run from the repository checkout:
+The historical `instructions` skill is now a narrow entity-catalog access skill, not a global persona. It keeps the current resource path because the host exposes skill-owned files. Other workflows share it, not copies of the catalog. The 1,356 asset associations remain unchanged; mechanics seed covers only three items. No artwork is asserted to be edition-specific without evidence. Run analysis is conversation-scoped; durable run tracking is deferred.
 
-- `node book-of-revelations/source/rebuild.mjs`
-- `node book-of-revelations/tests/engine.test.mjs`
-- `node book-of-revelations/skills/instructions/scripts/lookup.mjs search '{"queries":["Sacrd Hart","Isaac"]}'`
+MCP contract: `search_entities`, `list_entities`, `get_entities`, `get_assets`, `get_interactions`, `get_unlocks`, `render_entities`. The render tool attaches a versioned MCP App resource only on a configured server. A static view model is not a mounted widget. Do not connect an unverified endpoint. See `skills/visual-guide/references/mcp-ui.md`.
 
-The engine functions passed 17 checks in the authoring runtime. Node file-loading, archive ingestion, live CDN fetch and actual ChatGPT native rendering still require independent preview. The preview fixtures cover Sacred Heart and a three-item comparison. If native execution/rendering is insufficient, add a minimal transport adapter only after verifying that limitation.
+## Repository release
 
-No deployment: leave the existing Cloudflare root, /image and /search endpoints and main branch intact. Review identity-map migrations before updating the pinned source. Do not retire legacy endpoints before a live preview passes.
+This branch mirrors the private v0.46.0 code and skills; the source manifest is a standalone example, not the private plugin's account identity. Apply updates to the current plugin through its verified editable release. The `source/rebuild.mjs` pipeline still owns generation of the existing catalog. The MCP deployment candidate is under `skills/visual-guide/adapter/`; it is not deployed. Run its independent fixture suite with `node --test book-of-revelations/skills/visual-guide/adapter/tests.mjs`. The actual installed catalog was checked separately for 1,354 entity identities, 1,356 asset references (48 GIF records), matching revisions and valid paths. Package icon and account metadata are preserved in the existing private plugin, not copied into this repository.

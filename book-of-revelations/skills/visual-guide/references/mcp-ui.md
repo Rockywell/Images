@@ -1,0 +1,5 @@
+# MCP presentation contract
+
+Data tools return structured results; none carries UI metadata. `render_entities` consumes the same engine output, selects detail/comparison/collection, and attaches `ui://book-of-revelations/entities-v1.html` only when a verified server is connected. The app loads the immutable CDN path as an image source with `https://cdn.jsdelivr.net` in the resource CSP. Use textContent and validated URLs, never inject record strings as HTML. Render missing-image fallback, source links, edition labels, stat details, and alternate asset gallery. Media files remain remote, not bundled. The renderer does not calculate gameplay stats. No persistence or background polling.
+
+Use the host MCP Apps bridge to receive structured tool results and switch edition through the data tool. A host without an app connection uses native presentation and sprite links. A registered remote app and actual host acceptance test are required for exact inline display. Do not connect an undeployed URL.
