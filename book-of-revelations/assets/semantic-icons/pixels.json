@@ -1,0 +1,446 @@
+{
+  "damage": {
+    "palette": [
+      "#a21635",
+      "#fa6254",
+      "#ffaaa3"
+    ],
+    "grid": [
+      "........x",
+      ".......xx",
+      "......xhh",
+      ".....xhhx",
+      "....xhhx.",
+      "...xhhx..",
+      "..xhhx...",
+      ".xhhx....",
+      "..xx.....",
+      ".xoo.....",
+      "xox......",
+      "xx......."
+    ]
+  },
+  "tears": {
+    "palette": [
+      "#2367a9",
+      "#5fbaff",
+      "#c9f3ff"
+    ],
+    "grid": [
+      ".....xx",
+      "....xhhx",
+      "...xhaiix",
+      "..xaiiiiix",
+      "..xaiiiiix",
+      "...xiiiix",
+      "....xxxx"
+    ]
+  },
+  "shotSpeed": {
+    "palette": [
+      "#a75417",
+      "#f8b14c",
+      "#ffe8a3"
+    ],
+    "grid": [
+      ".....xx",
+      ".....xax",
+      "xx....xax",
+      "..x....xax",
+      ".....xxxxaxx",
+      "xx...xaaaaax",
+      "..x..xxxaxx",
+      ".......xax",
+      "......xax",
+      ".....xax",
+      ".....xx"
+    ]
+  },
+  "range": {
+    "palette": [
+      "#4c2894",
+      "#af73f4",
+      "#f0c7ff"
+    ],
+    "grid": [
+      "....x....",
+      "...xax...",
+      "..xadax..",
+      "...xax...",
+      "x...a...x",
+      "xaxxaxxax",
+      "x...a...x",
+      "...xax...",
+      "..xadax..",
+      "...xax...",
+      "....x...."
+    ]
+  },
+  "speed": {
+    "palette": [
+      "#146b8a",
+      "#50c8e5",
+      "#c0f3ef"
+    ],
+    "grid": [
+      "....xxx",
+      "...xhhx",
+      "...xhhx",
+      "...xhhx",
+      "...xaax",
+      "...xaaxxxx",
+      "...xaaaaax",
+      "..xaaaaaax",
+      "..xaaaaax.",
+      "...xxxxxx."
+    ]
+  },
+  "luck": {
+    "palette": [
+      "#1d7146",
+      "#63d082",
+      "#c9f59e"
+    ],
+    "grid": [
+      "...xxx.xxx",
+      "..xhhaxhhax",
+      "..xhaaxhaax",
+      "...xaaiiax",
+      "..xxaiixx",
+      "..xaaixaax",
+      "..xhaaxhaax",
+      "...xxx.xxx",
+      ".....xax",
+      "....xax",
+      "....xx"
+    ]
+  },
+  "redHeart": {
+    "palette": [
+      "#9f233d",
+      "#ee4e58",
+      "#ff9a98"
+    ],
+    "grid": [
+      "..xx...xx",
+      ".xhhx.xhhx",
+      "xhaaxxaiaax",
+      "xhaaaaaiaax",
+      "xaaiiiiaaax",
+      ".xaaiiaaax",
+      "..xaaaaax",
+      "...xaaax",
+      "....xax",
+      ".....x"
+    ]
+  },
+  "soulHeart": {
+    "palette": [
+      "#2168a6",
+      "#6dbdff",
+      "#d4f5ff"
+    ],
+    "grid": [
+      "..xx...xx",
+      ".xhhx.xhhx",
+      "xhaaxxaiaax",
+      "xhaaaaaiaax",
+      "xaaiiiiaaax",
+      ".xaaiiaaax",
+      "..xaaaaax",
+      "...xaaax",
+      "....xax",
+      ".....x"
+    ]
+  },
+  "blackHeart": {
+    "palette": [
+      "#222034",
+      "#716888",
+      "#d5c8ec"
+    ],
+    "grid": [
+      "..xx...xx",
+      ".xhhx.xhhx",
+      "xhaaxxaiaax",
+      "xhaaaaaiaax",
+      "xaaiiiiaaax",
+      ".xaaiiaaax",
+      "..xaaaaax",
+      "...xaaax",
+      "....xax",
+      ".....x"
+    ]
+  },
+  "bombs": {
+    "palette": [
+      "#43495b",
+      "#929cb9",
+      "#d4e2ff"
+    ],
+    "grid": [
+      "........ox",
+      ".......ohx",
+      "......ohx",
+      "...xxxxx",
+      "..xhhiaax",
+      ".xhhiaaaax",
+      ".xhiaaaaax",
+      ".xaaaaaaax",
+      "..xaaaaax",
+      "...xxxxx"
+    ]
+  },
+  "keys": {
+    "palette": [
+      "#53647a",
+      "#b2c4de",
+      "#f8faff"
+    ],
+    "grid": [
+      "..xxxx",
+      ".xhhiax",
+      "xhhxxaax",
+      "xhx..xax",
+      "xix..xax",
+      ".xxaaxx",
+      "...xhhx",
+      "....xhhx",
+      ".....xhhxx",
+      "......xhaax",
+      ".......xxax",
+      "........xx"
+    ]
+  },
+  "coins": {
+    "palette": [
+      "#aa6519",
+      "#f3b447",
+      "#fff4ad"
+    ],
+    "grid": [
+      "...xxxxxx",
+      "..xhhahaax",
+      ".xhhaaaaiax",
+      ".xhaaiaaiax",
+      ".xhaahaaiax",
+      ".xhaaaaiiax",
+      ".xiiaaiiaax",
+      "..xiiiaaax",
+      "...xxxxxx"
+    ]
+  },
+  "quality": {
+    "palette": [
+      "#a46320",
+      "#ffd15a",
+      "#fff6ba"
+    ],
+    "grid": [
+      ".....x",
+      "....xax",
+      "....xax",
+      "xxx.xax.xxx",
+      "xhhxaaaxhhx",
+      ".xaaaaaaax",
+      "..xaiaiax",
+      "..xaaiaax",
+      ".xaaxxaax",
+      ".xax..xax",
+      ".xx....xx"
+    ]
+  },
+  "activeCharge": {
+    "palette": [
+      "#1a5343",
+      "#4fc989",
+      "#dcffda"
+    ],
+    "grid": [
+      "....xxxx",
+      "...xiiiix",
+      "..xxxxxxxx",
+      "..xhhhhaax",
+      "..xaaaaaax",
+      "..xxxxxxxx",
+      "..xaaaaaax",
+      "..xaaaaaax",
+      "..xxxxxxxx",
+      "..xiiiiiix",
+      "..xiiiiiix",
+      "..xxxxxxxx"
+    ]
+  },
+  "homing": {
+    "palette": [
+      "#713c86",
+      "#ce7ae4",
+      "#ffe4f5"
+    ],
+    "grid": [
+      "..xxxx",
+      "..xhhax",
+      "...xhhax",
+      "....xhaax",
+      "....xxaax",
+      "...xaaax",
+      "..xaaax",
+      "..xaax.xxx",
+      "..xaaxxhhax",
+      "...xxxaax",
+      "....xax",
+      ".....x"
+    ]
+  },
+  "piercing": {
+    "palette": [
+      "#995a33",
+      "#f0a776",
+      "#fff0d3"
+    ],
+    "grid": [
+      ".......xx",
+      "........xax",
+      "...x...xax",
+      "..xax..xax",
+      "...xax.xax",
+      "....xaxax",
+      ".....xhhx",
+      "...xahax",
+      "..xaax..x",
+      "..xx...xax",
+      "........x"
+    ]
+  },
+  "spectral": {
+    "palette": [
+      "#573687",
+      "#ac96ed",
+      "#f3defd"
+    ],
+    "grid": [
+      "....xxxx",
+      "...xhhhax",
+      "..xhhhaaax",
+      "..xixxixax",
+      "..xixxixax",
+      "..xaaiaaax",
+      "..xaiiaaax",
+      "..xaaxxaax",
+      "..xaxx.xax",
+      "...xx...xx"
+    ]
+  },
+  "flight": {
+    "palette": [
+      "#408aa5",
+      "#7fcee8",
+      "#f6fafc"
+    ],
+    "grid": [
+      ".......xx",
+      ".....xxhx",
+      "....xhhax",
+      "..xxhhaax",
+      "xxhhhaaax",
+      ".xaaiaaax",
+      "..xahiax",
+      "...xaax",
+      "....xx"
+    ]
+  },
+  "poison": {
+    "palette": [
+      "#326944",
+      "#8acc61",
+      "#ddf7ab"
+    ],
+    "grid": [
+      "...xxxxx",
+      "..xhhhaax",
+      "..xhxxiax",
+      "..xixxixx",
+      "..xaaxax",
+      "...xaxax",
+      "...xxxxx",
+      ".xx.....xx",
+      "xttx...xttx",
+      ".xxtx.xtxx",
+      "...xtxtx",
+      "....xxx"
+    ]
+  },
+  "burn": {
+    "palette": [
+      "#ce4d24",
+      "#f98c47",
+      "#ffecaa"
+    ],
+    "grid": [
+      "......x",
+      ".....xax",
+      "....xhaax",
+      "....xhaax",
+      "..x.xhaax",
+      "..xxxhiaax",
+      ".xaihhiaaax",
+      ".xaiihiaaax",
+      ".xaaiiaaax",
+      "..xaaaaax",
+      "...xxxxx"
+    ]
+  },
+  "fear": {
+    "palette": [
+      "#6b438a",
+      "#b98adb",
+      "#ebd5f7"
+    ],
+    "grid": [
+      "...xxxxx",
+      "..xhhhaax",
+      ".xhhhaaaax",
+      ".xixiaxax",
+      ".xaaaaaaax",
+      ".xaaixaaax",
+      ".xaixxxaax",
+      "..xixixaax",
+      "...xxxxx"
+    ]
+  },
+  "slow": {
+    "palette": [
+      "#225d9a",
+      "#65b1e5",
+      "#dbf4ff"
+    ],
+    "grid": [
+      "..xxxxxxx",
+      "..xhhhhax",
+      "...xaaax",
+      "....xax",
+      "....xax",
+      "...xaiax",
+      "..xaiaiax",
+      "..xxxxxxx"
+    ]
+  },
+  "shield": {
+    "palette": [
+      "#2a7490",
+      "#63d4e0",
+      "#dcfaff"
+    ],
+    "grid": [
+      "...xxxxx",
+      "..xhhhaax",
+      "..xhhhaax",
+      "..xhaiaax",
+      "..xhaiaax",
+      "..xaiaaax",
+      "...xaaax",
+      "....xax",
+      ".....x"
+    ]
+  }
+}
