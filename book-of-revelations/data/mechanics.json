@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-02-reconciled.1",
+  "revision": "2026-12-02-reconciled.2",
   "entities": {
     "collectible:182": {
       "repentance": {
@@ -306,6 +306,144 @@
         ],
         "researchNotes": [
           "The item and Shot Speed wiki pages list +0.16; IsaacGuru lists +0.2. The card uses the more precise wiki figure; no edition change is established."
+        ],
+        "verifiedOn": "2026-12-02"
+      }
+    },
+    "collectible:4": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.5,
+          "damageMultiplier": 1.5
+        },
+        "effects": [],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c4",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Cricket%27s_Head"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.5,
+          "damageMultiplier": 1.5
+        },
+        "effects": [],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c4",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Cricket%27s_Head"
+        ],
+        "verifiedOn": "2026-12-02"
+      }
+    },
+    "collectible:12": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.3,
+          "damageMultiplier": 1.5,
+          "range": 2.5,
+          "speed": 0.3
+        },
+        "effects": [
+          "Restores all Red Heart health.",
+          "Makes Isaac 25% larger without changing his hitbox."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c12",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Magic_Mushroom"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.3,
+          "damageMultiplier": 1.5,
+          "range": 2.5,
+          "speed": 0.3
+        },
+        "effects": [
+          "Restores all Red Heart health.",
+          "Makes Isaac 25% larger without changing his hitbox."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c12",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Magic_Mushroom"
+        ],
+        "verifiedOn": "2026-12-02"
+      }
+    },
+    "collectible:80": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.5,
+          "tears": 0.7
+        },
+        "effects": [],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c80",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/The_Pact"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.5,
+          "tears": 0.7
+        },
+        "effects": [],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c80",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/The_Pact"
+        ],
+        "verifiedOn": "2026-12-02"
+      }
+    },
+    "collectible:101": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.3,
+          "tears": 0.2,
+          "range": 1.5,
+          "speed": 0.3
+        },
+        "effects": [
+          "Heals one additional Red Heart."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c101",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/The_Halo"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "stats": {
+          "flatDamage": 0.3,
+          "tears": 0.2,
+          "range": 1.5,
+          "speed": 0.3
+        },
+        "effects": [
+          "Heals one additional Red Heart."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c101",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/The_Halo"
         ],
         "verifiedOn": "2026-12-02"
       }

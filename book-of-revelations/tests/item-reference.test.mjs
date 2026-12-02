@@ -22,12 +22,12 @@ test('editions have independently joined quality, pools and mechanics, without l
  const old=get('The Inner Eye','repentance').results[0],plus=get('The Inner Eye','repentance-plus').results[0];
  assert.equal(old.facts.quality,2);
  assert.equal(plus.facts.quality,3);
- const [m]=get('Magic Mushroom','repentance-plus').results;
- assert.equal(m.facts.summaryScope,'in-game-summary');
- assert.ok(m.facts.effects.some(x=>x.includes('1.5'))&&!m.facts.effects.some(x=>x.includes('locust')));
- assert.deepEqual(get('Magic Mushroom','repentance').results[0].facts.effects,[]);
- assert.equal(get('Magic Mushroom','repentance-plus','unknown').results[0].facts,null);
- assert.ok(get('Magic Mushroom','repentance-plus').research);
+ const m=get('Magic Mushroom','repentance-plus','unknown').results[0];
+ assert.equal(m.facts,null);
+ assert.ok(get('Magic Mushroom','repentance-plus','unknown').research);
+ const bundled=ref['repentance-plus'].effects.c12;
+ assert.ok(bundled.some(line=>line.includes('1.5'))&&!bundled.some(line=>line.includes('locust')));
+ assert.equal(ref.repentance.effects.c12,undefined);
  assert.ok(Object.keys(ref.repentance.entityIds).length>850);
  assert.ok(Object.keys(ref['repentance-plus'].effects).length>700);
 });
@@ -51,7 +51,7 @@ test('fixed pickup grants survive across both snapshots and partial effects stil
   assert.match(x.cardMechanics.instruction,/numeric stats and nonnumeric effects separately/);
   assert.ok(Object.keys(ref[edition].pickupGrants).length>75);
  }
- const all=get('Magic Mushroom','repentance-plus').results[0];
+ const all=get('The Inner Eye','repentance-plus').results[0];
  assert.equal(all.cardMechanics.hasEffects,true);
  assert.match(all.cardMechanics.instruction,/cardCopy/);
 });
@@ -68,4 +68,32 @@ test('exact original mechanics are addressable without silently claiming their e
  const birth=get('Birthright','repentance-plus').results[0];
  assert.equal(birth.legacyReference.edition,null);
  assert.ok(birth.legacyReference.entries[0].fields.Effects);
+});
+
+test('verified legacy-backed item stats appear in default rendering, without repeating typed stats as effects',()=>{
+ const expected={
+  "Cricket's Head":{flatDamage:.5,damageMultiplier:1.5},
+  'Magic Mushroom':{redHeartContainers:1,flatDamage:.3,damageMultiplier:1.5,range:2.5,speed:.3},
+  'The Pact':{blackHearts:2,flatDamage:.5,tears:.7},
+  'The Halo':{redHeartContainers:1,flatDamage:.3,tears:.2,range:1.5,speed:.3},
+ };
+ const ids=Object.keys(expected).map(nameId);
+ for(const edition of ['repentance','repentance-plus']){
+  const lookup=execute('get',{edition,ids});
+  const rendered=execute('render',{edition,ids});
+  for(const [i,[name,stats]] of Object.entries(expected).entries()){
+   const row=lookup.results[i];
+   const card=rendered.cards.find(card=>card.id===ids[i]);
+   assert.ok(card,name);
+   assert.deepEqual(row.facts.stats,stats,name);
+   assert.deepEqual(card.stats,stats,name);
+   assert.ok(row.facts.sources.some(url=>url.includes(edition==='repentance'?'/isaac_repentance/':'/isaac/c')),name);
+   assert.equal(row.legacyReference.edition,null,name);
+   assert.ok(!(row.facts.effects??[]).some(line=>/damage multiplier/i.test(line)),name);
+  }
+  assert.match(lookup.results[1].facts.effects.join(' '),/Restores all Red Heart health.*25% larger/);
+  assert.equal(lookup.results[1].facts.pickupGrants.redHeartRefillHalfUnits,100);
+  assert.equal(lookup.results[3].facts.pickupGrants.redHeartRefillHalfUnits,4);
+ }
+ assert.notEqual(get('The Halo','repentance').results[0].facts.quality,get('The Halo','repentance-plus').results[0].facts.quality);
 });
