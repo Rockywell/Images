@@ -66,3 +66,21 @@ test('standalone artwork selects only known immutable assets and keeps verified 
  assert.equal(animation.cards[0].wikiUrl,'https://bindingofisaacrebirth.wiki.gg/wiki/Blended_Heart');
  assert.ok(outputSchemas.render_assets.safeParse(animation).success);
 });
+
+test('default, composed and standalone artwork use the same charge rail and motion data',()=>{
+ const d6='collectible:indexed:Items%2FActive%2FThe%20D6', passive='collectible:182';
+ const standard=run('render_entities',{ids:[d6]});
+ assert.equal(standard.cards[0].charge?.pips,6);
+ assert.equal(standard.cards[0].wikiUrl,'https://bindingofisaacrebirth.wiki.gg/wiki/The_D6');
+ assert.match(standard.cards[0].charge.sprite.url,/Recharge%206%20Rooms\.png$/);
+ assert.equal(standard.cards[0].charge.sprite.provenance,'original-game-sprite');
+ const alone=run('render_assets',{ids:[d6]});
+ assert.deepEqual(alone.cards[0].charge,standard.cards[0].charge);
+ assert.deepEqual(run('get_entities',{ids:[d6]}).results[0].charge,standard.cards[0].charge);
+ const comparison=run('render_entities',{ids:[d6,passive],presentation:{mode:'composable',components:[{type:'sprite'}]}});
+ assert.equal(comparison.cards[0].charge.pips,6);
+ assert.equal(comparison.cards[1].charge,undefined);
+ const animation=run('render_assets',{ids:['pickup:indexed:Pickups%2FHearts%2FBlended%20Heart']}).cards[0].sprite;
+ assert.match(animation.poster.url,/sprite-posters\/[a-f0-9]{20}\.png$/);
+ assert.equal(animation.mediaType,'image/gif');
+});

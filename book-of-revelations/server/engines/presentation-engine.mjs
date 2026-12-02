@@ -22,6 +22,7 @@ const effectConcepts=new Map([
 ]);
 const wikiOrigin='https://bindingofisaacrebirth.wiki.gg';
 const verifiedArticles=new Map([
+ ['collectible:indexed:Items%2FActive%2FThe%20D6','/wiki/The_D6'],
  ['pickup:indexed:Pickups%2FHearts%2FBlended%20Heart','/wiki/Blended_Heart'],
  ['pickup:indexed:Pickups%2FHearts%2FBlack%20Heart','/wiki/Black_Heart'],
 ]);
@@ -46,7 +47,7 @@ export function project(d,{layout='auto',interactions=null,presentation=null,ico
    return {id:r.id,name,type:r.entity?.type??null,subtype:r.entity?.subtype??null,status:r.status,
     quality:r.facts?.quality??null,quote:r.facts?.quote??null,stats:r.facts?.stats??{},effects:r.facts?.effects??[],
     effectConcepts:(r.facts?.effects??[]).map(effect=>effectConcepts.get(effect)??[]),
-    pools:r.facts?.pools??[],sources,sprite,assets,notes:r.notes??[],related:r.related??[],wikiUrl,
+    pools:r.facts?.pools??[],sources,sprite,assets,...(r.charge?{charge:r.charge}:{}),notes:r.notes??[],related:r.related??[],wikiUrl,
     wikiSearchUrl:r.entity&&!wikiUrl?wikiOrigin+'/wiki/Special:Search?search='+encodeURIComponent(name):null};
   }),
  };

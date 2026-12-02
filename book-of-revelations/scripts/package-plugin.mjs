@@ -12,7 +12,7 @@ const write=(path,value)=>writeFileSync(path,JSON.stringify(value,null,2)+'\n');
 const compact=(path,head,rows)=>writeFileSync(path,
   JSON.stringify(head).slice(0,-1)+',"entities":[\n'+rows.map(row=>JSON.stringify(row)).join(',\n')+'\n]}\n');
 
-export function stagePlugin(out,{baseline,legacy,apps,version='0.48.2'}={}) {
+export function stagePlugin(out,{baseline,legacy,apps,version='0.48.3'}={}) {
   mkdirSync(out,{recursive:true});
   if(readdirSync(out).length)throw new Error('Choose a new, empty package directory');
   const template=read(join(src,'plugin.json'));

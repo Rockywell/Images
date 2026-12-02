@@ -29,7 +29,12 @@ class Node {
  find(pred){const out=[];const search=node=>{if(pred(node))out.push(node);for(const child of node.children)search(child)};search(this);return out}
 }
 let nonce=0;
-async function fixture(motion=false){
+async function fixture({motion=false,state=null,stateInitialized=true,toolOutput=null,defer=false,failConnect=false,serve}={}){
+ let start,finished;
+ const whenConnect=new Promise((resolve,reject)=>{start=()=>failConnect?reject(Error('Disconnected')):resolve()});
+ const listeners={};
+ const host={widgetState:stateInitialized?state:undefined,toolOutput,writes:[],setWidgetState(snapshot){this.widgetState=structuredClone(snapshot);this.writes.push(this.widgetState)}};
+ globalThis.window={openai:host,addEventListener:(name,listener)=>{listeners[name]=listener}};
  const root=new Node('main');root.id='app';
  globalThis.document={
   getElementById:id=>root.find(x=>x.id===id)[0]??null,
@@ -42,14 +47,18 @@ async function fixture(motion=false){
  globalThis.widgetFixture={
   App:class {
    constructor(){app=this;this.opened=[];this.calls=[]}
-   connect(){return Promise.resolve()}
+   connect(){if(!defer)start();return whenConnect}
    openLink({url}){this.opened.push(url);return Promise.resolve({})}
-   callServerTool(req){this.calls.push(req);return Promise.resolve({structuredContent:{...payload,edition:req.arguments.edition}})}
+   callServerTool(req){this.calls.push(req);return Promise.resolve(serve?serve(req):{structuredContent:{...payload,edition:req.arguments.edition}})}
   },
   project:(result,{presentation,layout,icons})=>({...result,presentation,layout,icons})
  };
- await import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+(++nonce)).toString('base64'));
- return {app,root,media,receive:d=>app.ontoolresult({structuredContent:d})};
+ finished=import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+(++nonce)).toString('base64'));
+ if(defer){while(!app)await new Promise(resolve=>setImmediate(resolve))}else await finished;
+ return {app,root,media,host,receive:d=>app.ontoolresult({structuredContent:d}),finish:async()=>{start();await finished},
+  hostEvent:next=>{host.toolOutput=next;listeners['openai:set_globals']?.({detail:{globals:{toolOutput:next}}})},
+  stateEvent:next=>{host.widgetState=next;listeners['openai:set_globals']?.({detail:{globals:{widgetState:next}}})}};
+
 }
 const damageIcon={url:cdn+'book-of-revelations/icons/damage.png'};
 const item={
@@ -111,20 +120,22 @@ test('composable comparison includes only selected statistics and exact componen
  assert.equal(root.querySelector('img'),null);
 });
 
-test('standalone art autoplays; reduced motion never requests animation before opt-in',async()=>{
+test('the same sprite autoplays and shows an exact static poster under reduced motion',async()=>{
  const {root,receive,media}=await fixture();
- const sprite={...item.sprite,url:cdn+'Isaac/Pickups/Blended%20Heart.gif',mediaType:'image/gif'};
+ const poster={url:cdn+'book-of-revelations/posters/Blended-Heart.png',mediaType:'image/png'};
+ const sprite={...item.sprite,url:cdn+'Isaac/Pickups/Blended%20Heart.gif',mediaType:'image/gif',motion:'animated',poster};
  const assetPayload={...payload,cards:[{...item,sprite,wikiUrl:null,wikiSearchUrl:'https://bindingofisaacrebirth.wiki.gg/wiki/Special:Search?search=Blended+Heart'}],
   presentation:{mode:'composable',components:[{type:'sprite',style:{spriteSize:120}}]}};
  receive(assetPayload);
  assert.equal(root.querySelector('img').src,sprite.url);assert.equal(root.querySelector('button'),null);
  assert.match(root.querySelector('a').href,/Special:Search/);
- assert.equal(cls(root,'art')[0].style['--sprite-size'],'120px');
+ assert.equal(cls(root,'art-frame')[0].style['--sprite-size'],'120px');
  media.matches=true;media.onchange();
- assert.equal(root.querySelector('img'),null);
- root.querySelector('button').events.click();
- assert.equal(root.querySelector('img').src,sprite.url);
- assert.equal(root.querySelector('a').focused,true);
+ assert.equal(root.querySelector('img').src,poster.url);
+ assert.equal(root.querySelector('button'),null);
+ receive({...assetPayload,cards:[{...assetPayload.cards[0],sprite:{...sprite,poster:null}}]});
+ assert.equal(root.querySelector('img'),null);assert.equal(root.querySelector('button'),null);
+ assert.match(root.querySelector('a').href,/Special:Search/);
 });
 
 test('untrusted sprite links are not emitted and model map keys do not resolve prototypes',async()=>{
@@ -132,4 +143,98 @@ test('untrusted sprite links are not emitted and model map keys do not resolve p
  assert.equal(root.find(x=>x.tagName==='img').filter(x=>x.src==='https://example.com/unsafe.png').length,0);
  assert.match(root.textContent,/No sprite/);
  assert.equal(cls(root,'stat-label')[0].textContent,'constructor');
+});
+
+test('snapshot paints before initialize and ignores replay without resetting edition or detail toggles',async()=>{
+ const cold=await fixture({toolOutput:payload,defer:true});
+ assert.match(cold.root.textContent,/Sacred Heart/);
+ assert.equal(cold.root.querySelector('select').disabled,true);
+ assert.deepEqual(cold.app.calls,[]);
+ await cold.finish();
+ const original=cold.root.querySelector('select');
+ assert.equal(original.disabled,false);
+ const details=cold.root.find(x=>x.tagName==='details')[1];details.open=true;details.events.toggle();
+ assert.equal(cold.host.widgetState.privateContent.isaacPresentation.panels[0][1],true);
+ original.value='repentance';await original.onchange();
+ const state=cold.host.widgetState;assert.equal(state.privateContent.isaacPresentation.model.edition,'repentance');
+ const saved=await fixture({state,toolOutput:payload,defer:true});
+ assert.match(saved.root.textContent,/Sacred Heart/);
+ assert.equal(saved.root.find(x=>x.tagName==='option').find(x=>x.selected)?.value,'repentance');
+ assert.equal(saved.root.find(x=>x.tagName==='details')[1].open,true);
+ saved.receive(Object.fromEntries(Object.entries(payload).reverse()));
+ assert.equal(saved.root.find(x=>x.tagName==='option').find(x=>x.selected)?.value,'repentance');
+ saved.hostEvent(payload);
+ assert.equal(saved.root.find(x=>x.tagName==='details')[1].open,true);
+ assert.deepEqual(saved.app.calls,[]);
+ await saved.finish();
+ saved.receive({...payload,cards:[{...item,name:'A fresh result'}]});
+ assert.match(saved.root.textContent,/A fresh result/);
+ assert.equal(saved.root.find(x=>x.tagName==='details')[1].open,false);
+});
+
+test('MCP connection and lookup failures leave the latest readable card and preserve state',async()=>{
+ const initial=await fixture({toolOutput:payload,failConnect:true});
+ assert.match(initial.root.textContent,/Sacred Heart/);
+ assert.match(initial.root.textContent,/Live lookups are unavailable/);
+ const connected=await fixture({toolOutput:payload,serve:()=>({isError:true})});
+ const select=connected.root.querySelector('select');select.value='repentance';await select.onchange();
+ assert.match(connected.root.textContent,/Sacred Heart/);
+ assert.match(connected.root.textContent,/Edition lookup failed; showing previous result/);
+ assert.equal(select.value,'repentance-plus');
+ assert.equal(connected.host.widgetState.privateContent.isaacPresentation.model.edition,'repentance-plus');
+ connected.app.ontoolresult({isError:true});
+ assert.match(connected.root.textContent,/Showing the last available card/);
+});
+
+test('related controls have a visible heading, and Back is local after remount',async()=>{
+ const godhead={...item,id:'collectible:331',name:'Godhead',related:[]};
+ const first=await fixture({toolOutput:payload,serve:()=>({structuredContent:{...payload,cards:[godhead]}})});
+ const nav=first.root.querySelector('nav');
+ assert.equal(nav.children[0].textContent,'Documented synergies & interactions');
+ assert.equal(nav.querySelector('button').attrs['aria-label'],'Open Godhead item details');
+ await nav.querySelector('button').onclick();
+ assert.match(first.root.textContent,/Godhead/);assert.equal(first.app.calls.length,1);
+ const next=await fixture({state:first.host.widgetState,toolOutput:payload,defer:true});
+ const back=next.root.find(n=>n.tagName==='button'&&n.textContent==='Back')[0];
+ assert.ok(back);back.onclick();
+ assert.match(next.root.textContent,/Sacred Heart/);assert.deepEqual(next.app.calls,[]);
+ await next.finish();
+});
+
+test('verified charge appears to the left of the sprite in original-art-only presentations',async()=>{
+ const {root,receive}=await fixture();
+ const charge={kind:'rooms',pips:6,sprite:{url:cdn+'Isaac/Mechanics/Recharge%20Bars/Recharge%206%20Rooms.png'}};
+ const d={...payload,cards:[{...item,charge}],presentation:{mode:'composable',components:[{type:'sprite'}]}};
+ receive(d);
+ const art=cls(root,'art-frame')[0];
+ assert.equal(art.children[0].attrs['aria-label'],'6 charge pips');
+ assert.equal(art.children[0].querySelector('img').src,charge.sprite.url);
+ assert.equal(art.children[1].querySelector('img').src,item.sprite.url);
+ receive({...d,cards:[{...item,charge:{kind:'time',pips:null,sprite:charge.sprite}}]});
+ assert.equal(cls(root,'charge-rail')[0].attrs['aria-label'],'Timed recharge');
+ assert.equal(cls(root,'charge-pip').length,0);
+});
+test('a compatible host snapshot arriving after toolOutput is restored before any interaction',async()=>{
+ const first=await fixture({toolOutput:payload});
+ const select=first.root.querySelector('select');select.value='repentance';await select.onchange();
+ const resumed=await fixture({toolOutput:payload,stateInitialized:false,defer:true});
+ assert.equal(resumed.host.writes.length,0);
+ resumed.stateEvent(first.host.widgetState);
+ assert.equal(resumed.root.find(x=>x.tagName==='option').find(x=>x.selected)?.value,'repentance');
+ await resumed.finish();
+});
+
+test('exact edition read cache reuses successes but does not cache failed results',async()=>{
+ let attempts=0;
+ const f=await fixture({toolOutput:payload,serve:({arguments:args})=>{
+  if(++attempts===1)return {isError:true};
+  return {structuredContent:{...payload,edition:args.edition,results:args.ids.map(id=>({id,status:'verified-mechanics'}))}};
+ }});
+ const change=async edition=>{const select=f.root.querySelector('select');select.value=edition;await select.onchange()};
+ await change('repentance');
+ assert.match(f.root.textContent,/Edition lookup failed/);
+ await change('repentance');await change('repentance-plus');
+ assert.equal(attempts,3);
+ await change('repentance');await change('repentance-plus');
+ assert.equal(attempts,3);
 });

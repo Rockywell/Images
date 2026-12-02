@@ -1,4 +1,5 @@
-export const RESOURCE_URI='ui://book-of-revelations/entities-v2.html';
+export const RESOURCE_URI='ui://book-of-revelations/entities-v3.html';
+export const PRIOR_RESOURCE_URI='ui://book-of-revelations/entities-v2.html';
 export const LEGACY_RESOURCE_URI='ui://book-of-revelations/entities-v1.html';
 export const RESOURCE_MIME='text/html;profile=mcp-app';
 export const resourceMeta={ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:['https://cdn.jsdelivr.net']}},'openai/widgetCSP':{redirect_domains:['https://bindingofisaacrebirth.wiki.gg','https://isaacguru.com','https://cdn.jsdelivr.net']}};

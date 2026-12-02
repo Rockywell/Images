@@ -4,8 +4,10 @@ import {project,statMeta} from '../server/engines/presentation-engine.mjs';
 const root=document.getElementById('app');
 const app=new App({name:'Book of Revelations',version:'1.0.0'});
 const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-const history=[];
-let model=null,connected=false,sequence=0;
+const history=[],expandedPanels=new Map(),readControls=[],reads=new Map();
+const snapshotVersion=1,maxHistory=4,maxPanelEntries=128,maxSnapshotBytes=128*1024,maxReadCache=8,maxReadBytes=384*1024;
+let model=null,entryKey=null,connected=false,sequence=0,localChange=false,restored=false;
+const host=()=>globalThis.window?.openai;
 
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(cls)node.className=cls;return node};
 const globals=new Set(['title','edition','interactions']);
@@ -17,6 +19,57 @@ const sourceHosts=new Set([...wikiHosts,'isaacguru.com']);
 const modes=new Set(['detail','comparison','collection']);
 const own=(obj,key)=>obj&&typeof key==='string'&&Object.hasOwn(obj,key)?obj[key]:undefined;
 
+function isRenderable(data){
+ const list=value=>value==null||Array.isArray(value);
+ return !!data&&Array.isArray(data.cards)&&data.cards.length>0&&data.cards.length<=32&&
+  data.cards.every(card=>card&&typeof card.id==='string'&&typeof card.name==='string'&&
+   ['assets','effects','pools','notes','sources','related'].every(key=>list(card[key])))&&
+  list(data.presentation?.components)&&list(data.interactions?.matches)&&
+  ['repentance','repentance-plus'].includes(data.edition)&&modes.has(data.layout);
+}
+function fingerprint(data){
+ // Canonicalize keys so portable and ChatGPT result copies deduplicate even if serialized differently.
+ const json=JSON.stringify(data,(_,value)=>value&&typeof value==='object'&&!Array.isArray(value)
+  ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value);
+ let a=2166136261,b=0x9e3779b9;
+ for(let i=0;i<json.length;i++){const n=json.charCodeAt(i);a=Math.imul(a^n,16777619);b=Math.imul(b^n,2654435761)}
+ return json.length+':'+(a>>>0).toString(16)+':'+(b>>>0).toString(16);
+}
+function persist(){
+ const bridge=host();
+ if(typeof bridge?.setWidgetState!=='function'||!entryKey||!isRenderable(model))return;
+ try{
+  const view={v:snapshotVersion,entryKey,model,history:history.slice(-maxHistory),panels:[...expandedPanels].slice(-maxPanelEntries)};
+  const hasRoom=()=>new TextEncoder().encode(JSON.stringify(view)).byteLength<=maxSnapshotBytes;
+  while(view.history.length&&!hasRoom())view.history.shift();
+  if(hasRoom())bridge.setWidgetState({privateContent:{isaacPresentation:view}});
+ }catch{ /* Optional extension or host storage quota must not break the local widget. */ }
+}
+function restore(saved){
+ if(restored||localChange||saved?.v!==snapshotVersion||typeof saved.entryKey!=='string'||
+  !/^\d+:[\da-f]{1,8}:[\da-f]{1,8}$/.test(saved.entryKey)||!isRenderable(saved.model)||(model&&entryKey!==saved.entryKey))return false;
+ try{if(new TextEncoder().encode(JSON.stringify(saved)).byteLength>maxSnapshotBytes)return false}catch{return false}
+ entryKey=saved.entryKey;restored=true;
+ expandedPanels.clear();history.length=0;
+ if(Array.isArray(saved.panels))for(const pair of saved.panels.slice(-maxPanelEntries)){
+  if(Array.isArray(pair)&&pair.length===2&&typeof pair[0]==='string'&&pair[0].length<=550&&typeof pair[1]==='boolean')expandedPanels.set(...pair);
+ }
+ history.push(...(Array.isArray(saved.history)?saved.history.slice(-maxHistory).filter(isRenderable):[]));
+ render(saved.model);
+ return true;
+}
+function acceptInitial(next){
+ if(!isRenderable(next))return;
+ const key=fingerprint(next);
+ if(model&&key===entryKey)return;
+ sequence++;history.length=0;expandedPanels.clear();reads.clear();entryKey=key;localChange=false;restored=false;
+ render(next);if(host()?.widgetState!==undefined)persist();
+}
+function readControl(node){
+ node.disabled=!connected;
+ readControls.push(node);
+ return node;
+}
 function safeUrl(raw,allowed){
  try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&allowed(u))return u.href}catch{}
  return null;
@@ -80,10 +133,39 @@ function style(node,options){
  if(spriteSize!==null)out.setProperty('--sprite-size',spriteSize+'px');
  return node;
 }
-function renderArt(asset,name,exactWiki,searchWiki,options,lazy=false){
- const art=style(el('div',undefined,'art'),options);
+const chargeLabels={time:'Timed recharge',variable:'Variable recharge',damage:'Damage recharge','one-use':'One-time use',unlimited:'Unlimited charge',floor:'Uses reset per floor',special:'Special charge'};
+function chargeRail(charge){
+ const pips=Number.isInteger(charge?.pips)&&charge.pips>=1&&charge.pips<=12?charge.pips:null;
+ const fixed=charge?.kind==='rooms'||!charge?.kind;
+ const minimum=Number.isInteger(charge?.minimumPips)&&charge.minimumPips>=1&&charge.minimumPips<pips?charge.minimumPips:null;
+ const units={swings:'swings',shots:'shots','half-soul-hearts':'half Soul Hearts'};
+ const amount=charge?.capacity??charge?.requirement;
+ const label=fixed?(pips?pips+' charge '+(pips===1?'pip':'pips')+(minimum?', usable at '+minimum:'')+(charge?.oneUse?', one-time use':''):null)
+  :charge.kind==='floor'&&Number.isInteger(charge.usesPerFloor)?charge.usesPerFloor+' '+(charge.usesPerFloor===1?'use':'uses')+' per floor'
+  :charge.kind==='special'&&Number.isInteger(amount)&&own(units,charge.unit)?amount+' '+units[charge.unit]
+  :own(chargeLabels,charge?.kind);
+ if(!label)return null;
+ const rail=el('span',undefined,'charge-rail');rail.setAttribute('role','img');rail.setAttribute('aria-label',label);rail.title=label;
+ const fallback=()=>{
+  rail.replaceChildren();
+  if(fixed&&pips){for(let i=0;i<pips;i++)rail.append(el('span',undefined,'charge-pip'));return}
+  rail.classList.add('charge-text');rail.append(el('span',label));
+ };
+ const moving=['animated','animation-capable'].includes(charge.sprite?.motion)||
+  ((!charge.sprite?.motion||charge.sprite.motion==='unverified')&&charge.sprite?.mediaType==='image/gif');
+ const src=cdnUrl(moving&&reducedMotion?.matches?charge.sprite.poster:charge.sprite);
+ if(src){
+  const img=el('img');img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';
+  img.addEventListener('error',fallback,{once:true});img.src=src;rail.append(img);
+ }else fallback();
+ return rail;
+}
+function renderArt(asset,name,exactWiki,searchWiki,options,lazy=false,charge=null){
+ const frame=style(el('div',undefined,'art-frame'),options),art=el('div',undefined,'art');
+ const rail=chargeRail(charge);if(rail)frame.append(rail);
+ frame.append(art);
  const url=cdnUrl(asset);
- if(!url){art.append(el('span','No sprite','muted'));return art}
+ if(!url){art.append(el('span','No sprite','muted'));return frame}
  const href=exactWiki||searchWiki||url;
  const label=exactWiki?'Open '+name+' on the wiki':searchWiki?'Search the wiki for '+name:'Open exact artwork for '+name;
  function display(src,alt,fallback=true){
@@ -93,18 +175,17 @@ function renderArt(asset,name,exactWiki,searchWiki,options,lazy=false){
   if(fallback)img.addEventListener('error',()=>art.replaceChildren(openLink(url,'Open sprite')),{once:true});
   img.src=src;return link;
  }
- const animated=asset.mediaType==='image/gif'||asset.motion==='animation-capable'||asset.motion==='animated';
- const show=()=>art.replaceChildren(display(url,name));
+ const animated=['animated','animation-capable'].includes(asset.motion)||
+  ((!asset.motion||asset.motion==='unverified')&&asset.mediaType==='image/gif');
  if(animated&&reducedMotion?.matches){
-  const poster=asset.poster?.mediaType==='image/png'||asset.poster?.mediaType==='image/jpeg'?cdnUrl(asset.poster):null;
-  if(poster)art.append(display(poster,name+' static preview',false));
-  const button=el('button','Play animation','art-play');
-  button.setAttribute('aria-label','Play animation for '+name);
-  button.addEventListener('click',()=>{show();art.querySelector('a')?.focus()});
-  art.classList.add('art-reduced');
-  art.append(button);
- }else show();
- return art;
+  const poster=['image/png','image/jpeg'].includes(asset.poster?.mediaType)?cdnUrl(asset.poster):null;
+  if(poster){
+   const preview=display(poster,name+' static preview',false);
+   preview.querySelector('img').addEventListener('error',()=>art.replaceChildren(openLink(href,label)),{once:true});
+   art.append(preview);
+  }else art.append(openLink(href,label));
+ }else art.append(display(url,name));
+ return frame;
 }
 function statValue(meta,n){
  if(typeof n!=='number'||!Number.isFinite(n))return String(n);
@@ -187,16 +268,23 @@ function sourceLinks(c,cfg){
  if(sprite)links.append(openLink(sprite,'Exact sprite'));
  return links.children.length?links:null;
 }
-function details(title,expanded,children,cfg){
+function details(title,expanded,children,cfg,entityId,key){
  const group=style(el('details'),cfg?.style);
- group.open=cfg?.expanded??expanded;
+ const panelKey=entityId+':'+key;
+ group.open=expandedPanels.get(panelKey)??cfg?.expanded??expanded;
+ group.addEventListener('toggle',()=>{
+  if(group.isConnected===false||group.open===(expandedPanels.get(panelKey)??cfg?.expanded??expanded))return;
+  localChange=true;expandedPanels.delete(panelKey);expandedPanels.set(panelKey,group.open);
+  if(expandedPanels.size>maxPanelEntries)expandedPanels.delete(expandedPanels.keys().next().value);
+  persist();
+ });
  group.append(el('summary',title));
  for(const child of children)if(child)group.append(child);
  return group.children.length>1?group:null;
 }
 function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
  switch(type){
-  case 'sprite':return renderArt(c.sprite,c.name,wikiUrl(c.wikiUrl),wikiUrl(c.wikiSearchUrl),cfg.style);
+  case 'sprite':return renderArt(c.sprite,c.name,wikiUrl(c.wikiUrl),wikiUrl(c.wikiSearchUrl),cfg.style,false,c.charge);
   case 'heading':return style(el('h3',c.name),cfg.style);
   case 'quote':return c.quote?style(el('p',c.quote,'muted'),cfg.style):null;
   case 'quality':{
@@ -223,13 +311,18 @@ function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
    const available=detailTypes.filter(x=>!embedded.has(x)&&childConfigs?.get(x)?.visible!==false);
    const children=available.map(x=>part(x,c,d,childConfigs?.get(x)));
    if(c.assets?.length&&(available.includes('alternate-art')||available.includes('sources')))children.push(el('p','Artwork revision is pinned; edition is unverified unless documented.','muted'));
-   return details('Pools, sources and artwork',false,children,cfg);
+   return details('Pools, sources and artwork',false,children,cfg,c.id,'sources');
   }
   case 'related':{
    if(!c.related?.length)return null;
-   const nav=style(el('nav',undefined,'links'),cfg.style);
-   nav.setAttribute('aria-label','Documented related entities');
-   for(const r of c.related){const b=el('button',r.name);b.type='button';b.disabled=!connected;b.onclick=()=>openEntity(r.id);nav.append(b)}
+   const nav=style(el('nav',undefined,'related'),cfg.style), links=el('div',undefined,'links');
+   nav.setAttribute('aria-label','Documented synergies and interactions');
+   nav.append(el('h4','Documented synergies & interactions','section-heading'));
+   for(const r of c.related){
+    const b=el('button',r.name);b.type='button';b.setAttribute('aria-label','Open '+r.name+' item details');
+    readControl(b);b.onclick=()=>openEntity(r.id);links.append(b);
+   }
+   nav.append(links);
    return nav;
   }
   default:return null;
@@ -245,7 +338,7 @@ function standardCard(c,d,configs=new Map()){
  for(const type of headerTypes.slice(1)){const x=draw(type);if(x)label.append(x)}
  if(label.children.length)head.append(label);
  if(head.children.length)item.append(head);
- const mechanics=details('Stats and effects',true,[draw('stats'),draw('effects',true)],{expanded:configs.get('stats')?.expanded??configs.get('effects')?.expanded});
+ const mechanics=details('Stats and effects',true,[draw('stats'),draw('effects',true)],{expanded:configs.get('stats')?.expanded??configs.get('effects')?.expanded},c.id,'mechanics');
  if(mechanics)item.append(mechanics);
  for(const type of ['notes','details','related']){const x=draw(type);if(x)item.append(x)}
  return item.children.length?item:null;
@@ -254,7 +347,7 @@ function orderedCard(c,d,configs,embedded,bespoke){
  const item=el('article',undefined,bespoke?'card composed-card':'card');
  for(const cfg of configs){
   let node=part(cfg.type,c,d,cfg,embedded,false);
-  if(node&&typeof cfg.expanded==='boolean'&&['stats','effects'].includes(cfg.type))node=details(cfg.type==='stats'?'Stats':'Effects',cfg.expanded,[node]);
+  if(node&&typeof cfg.expanded==='boolean'&&['stats','effects'].includes(cfg.type))node=details(cfg.type==='stats'?'Stats':'Effects',cfg.expanded,[node],c.id,cfg.type);
   if(node)item.append(node);
  }
  return item.children.length?item:null;
@@ -265,7 +358,7 @@ function currentTitle(d){
 function backButton(){
  if(!history.length)return null;
  const b=el('button','Back');b.type='button';
- b.onclick=()=>{sequence++;render(history.pop())};
+ b.onclick=()=>{localChange=true;sequence++;render(history.pop());persist()};
  return b;
 }
 function editionControl(data,cfg){
@@ -274,7 +367,7 @@ function editionControl(data,cfg){
  for(const [v,n] of [['repentance','Repentance'],['repentance-plus','Repentance+']]){
   const option=el('option',n);option.value=v;option.selected=v===data.edition;select.append(option);
  }
- select.disabled=!connected;
+ readControl(select);
  label.append(select);
  select.onchange=()=>changeEdition(select);
  return label;
@@ -282,7 +375,7 @@ function editionControl(data,cfg){
 function interactions(d,cfg){
  if(!d.interactions)return null;
  const rel=style(el('section',undefined,'relationships'),cfg?.style);
- rel.append(el('h3','Documented interactions'));
+ rel.append(el('h3','Documented interactions','section-heading'));
  if(!d.interactions.matches?.length)rel.append(el('p','No interaction records for this edition. This does not mean incompatible.','muted'));
  for(const item of d.interactions.matches??[])rel.append(el('p',item.summary));
  return rel;
@@ -293,8 +386,8 @@ function cardGrid(d,renderer,cls=''){
  return grid.children.length?grid:null;
 }
 function render(d){
- if(!d||!Array.isArray(d.cards)||!['repentance','repentance-plus'].includes(d.edition)||!modes.has(d.layout))return;
- model=d;root.replaceChildren();root.removeAttribute('style');
+ if(!isRenderable(d))return;
+ model=d;readControls.length=0;root.replaceChildren();root.removeAttribute('style');
  const presentation=d.presentation;
  style(root,presentation?.style);
  const s=el('p','','muted');s.id='status';s.setAttribute('role','status');root.append(s);
@@ -338,36 +431,88 @@ function render(d){
  flush();
  if(root.children.length===1)status('None of the selected components have data for this result.');
 }
+async function exactRead(name,args){
+ const key=JSON.stringify([name,args.ids,args.edition,args.patch??null]),previous=reads.get(key);
+ if(previous){reads.delete(key);reads.set(key,previous);return previous}
+ const origin=entryKey,result=await app.callServerTool({name,arguments:args}),data=result?.structuredContent;
+ const valid=data&&data.edition===args.edition&&(name==='get_entities'
+  ?Array.isArray(data.results)&&data.results.length===args.ids.length&&data.results.every((r,i)=>r?.id===args.ids[i]&&r.status!=='not-found')
+  :Array.isArray(data.matches));
+ if(!result?.isError&&valid&&origin===entryKey){
+  try{
+   const bytes=new TextEncoder().encode(JSON.stringify(data)).byteLength;
+   if(bytes<=maxReadBytes/maxReadCache){
+    reads.set(key,{structuredContent:data});
+    if(reads.size>maxReadCache)reads.delete(reads.keys().next().value);
+   }
+  }catch{ /* A fresh successful result can still be viewed if it cannot be cached. */ }
+ }
+ return result;
+}
 function resultProject(result,previous,layout,interactionData=null,presentation=previous.presentation){
  return project(result.structuredContent,{layout,interactions:interactionData,presentation,icons:previous.icons});
 }
 async function openEntity(id){
+ localChange=true;
  const token=++sequence,previous=model;
  status('Loading related entity…');
  try{
   const args={ids:[id],edition:previous.edition,...(previous.patch?{patch:previous.patch}:{})};
-  const r=await app.callServerTool({name:'get_entities',arguments:args});
+  const r=await exactRead('get_entities',args);
   if(r.isError||r.structuredContent?.results?.[0]?.status==='not-found'||!r.structuredContent)throw Error('Lookup failed');
-  if(token===sequence){history.push(previous);render(resultProject(r,previous,'detail',null,null))}
+  if(token===sequence){
+   const next=resultProject(r,previous,'detail',null,null);
+   if(!isRenderable(next))throw Error('Lookup failed');
+   history.push(previous);if(history.length>maxHistory)history.shift();
+   render(next);persist();
+  }
  }catch{if(token===sequence)status('Related entity could not be loaded.')}
 }
 async function changeEdition(select){
+ localChange=true;
  const token=++sequence,edition=select.value,previous=model;
  select.disabled=true;status('Loading '+edition+'…');
  try{
-  const ids=previous.cards.map(c=>c.id),r=await app.callServerTool({name:'get_entities',arguments:{ids,edition}});
+  const ids=previous.cards.map(c=>c.id),r=await exactRead('get_entities',{ids,edition});
   if(r.isError||!r.structuredContent)throw Error('Lookup failed');
   let foundInteractions=null;
+  let interactionsUnavailable=false;
   if(previous.interactions&&ids.length>=2&&ids.length<=16){
-   const x=await app.callServerTool({name:'get_interactions',arguments:{ids,edition}});
-   if(!x.isError)foundInteractions=x.structuredContent??null;
+   try{
+    const x=await exactRead('get_interactions',{ids,edition});
+    if(x.isError||!x.structuredContent)throw Error('Interactions unavailable');
+    foundInteractions=x.structuredContent;
+   }catch{interactionsUnavailable=true}
   }
-  if(token===sequence)render(resultProject(r,previous,previous.layout,foundInteractions));
+  if(token===sequence){
+   const next=resultProject(r,previous,previous.layout,foundInteractions);
+   if(!isRenderable(next))throw Error('Lookup failed');
+   render(next);persist();
+   if(interactionsUnavailable)status('Item details updated; interactions could not be loaded for this edition.');
+  }
  }catch{
   if(token===sequence){select.value=previous.edition;select.disabled=false;status('Edition lookup failed; showing previous result.')}
  }
 }
 reducedMotion?.addEventListener?.('change',()=>{if(model)render(model)});
-app.ontoolresult=result=>{sequence++;history.length=0;render(result.structuredContent)};
-try{await app.connect();connected=true;if(model)render(model)}
-catch{root.replaceChildren(el('p','MCP host unavailable. Use the data result or exact sprite links.','muted'))}
+function hydrate(){
+ const current=host();
+ restore(current?.widgetState?.privateContent?.isaacPresentation);
+ acceptInitial(current?.toolOutput);
+}
+globalThis.window?.addEventListener?.('openai:set_globals',event=>{
+ if(event.detail?.globals?.toolOutput!==undefined||event.detail?.globals?.widgetState!==undefined)hydrate();
+});
+app.ontoolresult=result=>{
+ if(!result?.isError&&isRenderable(result?.structuredContent))acceptInitial(result.structuredContent);
+ else if(model)status('The update could not be loaded. Showing the last available card.');
+};
+// Paint the known result without waiting for the portable MCP connection.
+hydrate();
+try{
+ await app.connect();connected=true;
+ for(const node of readControls)node.disabled=false;
+}catch{
+ if(model)status('Live lookups are unavailable. Showing the last available card.');
+ else root.replaceChildren(el('p','MCP host unavailable. Use the data result or exact sprite links.','muted'));
+}

@@ -1,20 +1,16 @@
+import {getActiveChargeFact} from './active-charge-knowledge.mjs';
 import {validateIds} from './entity-engine.mjs';
 import {iconDefinitions,semanticIconId} from './semantic-icons.mjs';
 import {semanticIconRevision} from './semantic-icon-revision.mjs';
+import {spriteMotion} from './sprite-motion.mjs';
 export {semanticIconId} from './semantic-icons.mjs';
 const root='https://cdn.jsdelivr.net/gh/Rockywell/Images@';
-const auditedRevision='6600715c6ff508bf372c65315ac4197859e943ee';
-const auditedAnimatedWebp=new Set(['Red','Soul','Black'].map(color=>'Isaac/Pickups/Hearts/'+color+' Heart.gif'));
 export function resolveAsset(c,a){
  if(!a||!c.assetBase.startsWith(root)||!/^https:\/\/cdn\.jsdelivr\.net\/gh\/Rockywell\/Images@[0-9a-f]{40}\/$/.test(c.assetBase)||c.assetBase!==root+c.sourceRevision+'/')throw Error('Untrusted asset base');
  if(typeof a.encodedPath!=='string'||!a.encodedPath.startsWith('Isaac/')||a.encodedPath.includes('?')||a.encodedPath.includes('#'))throw Error('Invalid asset path');
  const segments=a.encodedPath.split('/').map(decodeURIComponent);
  if(segments.some(s=>!s||s==='.'||s==='..'||s.includes('/')||s.includes('\\'))||segments.join('/')!==a.id)throw Error('Asset path mismatch');
- // CDN headers follow historical filenames; these byte formats were audited at this exact pin.
- const auditedWebp=c.sourceRevision===auditedRevision&&auditedAnimatedWebp.has(a.id);
- const mediaType=auditedWebp?'image/webp':a.mediaType;
- const motion=auditedWebp||mediaType==='image/gif'?'animation-capable':'unverified';
- return {...a,url:c.assetBase+a.encodedPath,mediaType,motion};
+ return {...a,url:c.assetBase+a.encodedPath,...spriteMotion(c,a)};
 }
 export function getAssets(c,ids){validateIds(ids);const es=new Map(c.entities.map(e=>[e.id,e])),as=new Map(c.assets.map(a=>[a.id,a]));return {datasetRevision:c.sourceRevision,results:ids.map(id=>{const e=es.get(id);if(!e)return {id,status:'not-found',assets:[]};const assets=e.assetRefs.map(ref=>as.get(ref)).filter(a=>a&&a.entityId===id).map(a=>resolveAsset(c,a));return {id,status:assets.length?'found':'no-assets',assets}})}}
 
@@ -42,4 +38,17 @@ export function getSemanticIcons(c,{customRevision=semanticIconRevision}={}){
 export function getSemanticIcon(c,concept,options){
  const id=semanticIconId(concept);
  return id?getSemanticIcons(c,options)[id]:null;
+}
+
+const rechargeFilename={
+ damage:'Damage.png','one-use':'One Time.png',time:'Time.png',unlimited:'Unlimited.png',variable:'Variable.gif'
+};
+/** Compose verified base charge facts with existing original recharge-bar artwork. */
+export function getActiveCharge(c,entity,edition,options){
+ const charge=getActiveChargeFact(entity,edition,options);
+ if(!charge)return null;
+ const filename=charge.kind==='rooms'?charge.pips+' Rooms.png':rechargeFilename[charge.kind];
+ const id=filename&&'Isaac/Mechanics/Recharge Bars/Recharge '+filename;
+ const asset=id&&c.assets.find(a=>a.id===id&&a.role==='sprite');
+ return {...charge,sprite:asset?{...resolveAsset(c,asset),width:60,height:270,provenance:'original-game-sprite'}:null};
 }
