@@ -1,4 +1,5 @@
-export const RESOURCE_URI='ui://book-of-revelations/entities-v3.html';
+export const RESOURCE_URI='ui://book-of-revelations/entities-v4.html';
+export const V3_RESOURCE_URI='ui://book-of-revelations/entities-v3.html';
 export const PRIOR_RESOURCE_URI='ui://book-of-revelations/entities-v2.html';
 export const LEGACY_RESOURCE_URI='ui://book-of-revelations/entities-v1.html';
 export const RESOURCE_MIME='text/html;profile=mcp-app';
