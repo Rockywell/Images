@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
 import {iconShapes} from '../ui/native-icons.mjs';
-import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor} from '../server/engines/pool-icons.mjs';
+import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor,groupPoolIcons} from '../server/engines/pool-icons.mjs';
 
 const source=readFileSync(new URL('../ui/widget.mjs',import.meta.url),'utf8')
  .replace("import {App} from '@modelcontextprotocol/ext-apps';",'const App=globalThis.widgetFixture.App;')
  .replace("import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const {statMeta,effectLineKey,repeatsCardMetadata}=globalThis.widgetFixture;')
  .replace("import {iconShapes} from './native-icons.mjs';",'const {iconShapes}=globalThis.widgetFixture;')
- .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames}=globalThis.widgetFixture;');
+ .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons}=globalThis.widgetFixture;');
 const cdn='https://cdn.jsdelivr.net/gh/Rockywell/Images@'+('a'.repeat(40))+'/';
 const wiki='https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart';
 class Node {
@@ -50,7 +50,7 @@ async function fixture({motion=false,state=null,stateInitialized=true,toolOutput
  const media={matches:motion,addEventListener(name,cb){this.onchange=cb}};
  globalThis.matchMedia=()=>media;
  let app;
- globalThis.widgetFixture={statMeta,effectLineKey,repeatsCardMetadata,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,
+ globalThis.widgetFixture={statMeta,effectLineKey,repeatsCardMetadata,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons,
   App:class {
    constructor(){app=this;this.opened=[];this.calls=[]}
    connect(){if(!defer)start();return whenConnect}
@@ -347,4 +347,21 @@ test('a card without gameplay rows never shows an empty mechanics dropdown',asyn
  assert.equal(root.querySelector('details'),null);
  assert.match(root.textContent,/★★★★/);
  assert.doesNotMatch(root.textContent,/Stats and effects|No verified effect summary/);
+});
+
+test('pool UI combines exact shared artwork and preserves all single-mode or distinct labels',async()=>{
+ const {root,receive}=await fixture();
+ const labels=['Greed Devil Room','Angel Room','Devil Room','Curse Room','Greed Curse Room','Greed Shop',
+  'Treasure Room','Greed Treasure Room','Custom A','Custom B','No Art A','No Art B'];
+ const standAlone=poolIconsFor(['Shell Game'])['Shell Game'];
+ receive({...payload,cards:[{...item,pools:labels,poolIcons:{...poolIconsFor(labels),'Custom A':standAlone,'Custom B':standAlone}}]});
+ const entries=cls(root,'pool-entry');
+ assert.deepEqual(entries.map(e=>e.attrs['data-tooltip']??e.textContent),[
+  'Devil Room + Greed','Angel Room','Curse Room + Greed','Greed Shop','Treasure Room','Greed Treasure Room',
+  'Custom A · Custom B','No Art A','No Art B']);
+ assert.deepEqual(entries.filter(e=>e.tabIndex===0).map(e=>e.textContent),
+  ['Devil Room + Greed','Angel Room','Curse Room + Greed','Greed Shop','Treasure Room','Greed Treasure Room','Custom A · Custom B']);
+ receive({...payload,cards:[{...item,pools:labels,poolIcons:poolIconsFor(labels)}],
+  presentation:{mode:'composable',components:[{type:'pools',icons:{visible:false}}]}});
+ assert.deepEqual(cls(root,'pool-entry').map(e=>e.textContent),labels);
 });

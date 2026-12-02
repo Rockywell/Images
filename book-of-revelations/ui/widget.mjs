@@ -1,7 +1,7 @@
 import {App} from '@modelcontextprotocol/ext-apps';
 import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
 import {iconShapes} from './native-icons.mjs';
-import {poolAtlasUrl,hudAtlasUrls,hudFrames} from '../server/engines/pool-icons.mjs';
+import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons} from '../server/engines/pool-icons.mjs';
 
 const root=document.getElementById('app');
 const app=new App({name:'Book of Revelations',version:'1.0.0'});
@@ -334,18 +334,26 @@ function pools(c,cfg){
  if(!c.pools?.length)return null;
  const list=style(el('ul',undefined,'pool-list'),cfg.style);
  list.setAttribute('aria-label','Item pools');
- for(const label of c.pools){
-  const asset=own(c.poolIcons,label),item=el('li',undefined,'pool-entry');
-  const atlas=asset?.url===poolAtlasUrl&&[asset.x,asset.y].every(x=>Number.isInteger(x)&&x>=0&&x<=256&&x%16===0);
+ const artworkFor=label=>{
+  if(cfg.icons?.visible===false)return null;
+  const asset=own(c.poolIcons,label);
+  if(asset?.url===poolAtlasUrl&&[asset.x,asset.y].every(x=>Number.isInteger(x)&&x>=0&&x<=256&&x%16===0)){
+   return {key:poolAtlasUrl+'#'+asset.x+','+asset.y,atlas:true,x:asset.x,y:asset.y};
+  }
   const sprite=cdnUrl(asset);
+  return sprite?{key:sprite,sprite}:null;
+ };
+ for(const {label,picture} of groupPoolIcons(c.pools,artworkFor)){
+  const item=el('li',undefined,'pool-entry');
   const size=clamp(cfg.icons?.size,10,40)??32;
-  if(cfg.icons?.visible!==false&&(atlas||sprite)){
+  if(picture){
+   const {atlas,sprite}=picture;
    const art=el(atlas?'span':'img',undefined,atlas?'pool-icon':'pool-icon pool-sprite'),text=el('span',label,'pool-label');
    art.setAttribute('aria-hidden','true');
    item.style.setProperty('--pool-size',size+'px');
    if(atlas){
     const frame=el('span',undefined,'pool-atlas-frame');
-    frame.style.backgroundImage='url("'+poolAtlasUrl+'")';frame.style.backgroundPosition=(-asset.x)+'px '+(-asset.y)+'px';
+    frame.style.backgroundImage='url("'+poolAtlasUrl+'")';frame.style.backgroundPosition=(-picture.x)+'px '+(-picture.y)+'px';
     frame.style.transform='scale('+(size/16)+')';art.append(frame);
    }
    else {art.alt='';art.src=sprite;art.addEventListener('error',()=>{art.remove();text.className='pool-fallback'},{once:true});}

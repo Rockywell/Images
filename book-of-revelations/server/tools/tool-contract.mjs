@@ -1,4 +1,5 @@
-export const RESOURCE_URI='ui://book-of-revelations/entities-v7.html';
+export const RESOURCE_URI='ui://book-of-revelations/entities-v8.html';
+export const V7_RESOURCE_URI='ui://book-of-revelations/entities-v7.html';
 export const V6_RESOURCE_URI='ui://book-of-revelations/entities-v6.html';
 export const V5_RESOURCE_URI='ui://book-of-revelations/entities-v5.html';
 export const V4_RESOURCE_URI='ui://book-of-revelations/entities-v4.html';

@@ -24,3 +24,31 @@ export const poolIconsFor=labels=>Object.fromEntries(labels.flatMap(label=>{
  return [[label,{url:installed+representative[label].split('/').map(segment=>encodeURIComponent(segment).replaceAll("'","%27")).join('/'),
   provenance:label==='Baby Shop'?'original-unlock-trigger-sprite':'original-game-entity-sprite'}]];
 }));
+
+
+// The rendered artwork, not the pool's name, identifies equivalent icons.
+// Unmapped/text-only pools keep their individual labels.
+export function groupPoolIcons(labels,pictureFor){
+ const grouped=[],byPicture=new Map();
+ for(const label of new Set(labels)){
+  const picture=pictureFor(label);
+  let entry=picture&&byPicture.get(picture.key);
+  if(!entry){
+   entry={labels:[],picture};
+   grouped.push(entry);
+   if(picture)byPicture.set(picture.key,entry);
+  }
+  entry.labels.push(label);
+ }
+ return grouped.map(({labels,picture})=>{
+  const names=new Set(labels),formatted=[],used=new Set();
+  for(const name of labels){
+   const regular=name.startsWith('Greed ')?name.slice(6):name;
+   if(used.has(name))continue;
+   if(names.has(regular)&&names.has('Greed '+regular)){
+    formatted.push(regular+' + Greed');used.add(regular);used.add('Greed '+regular);
+   }else formatted.push(name);
+  }
+  return {label:formatted.join(' · '),picture};
+ });
+}
