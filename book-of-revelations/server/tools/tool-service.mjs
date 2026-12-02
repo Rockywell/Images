@@ -25,7 +25,13 @@ export function executeTool(c,k,name,p={}){
  case 'render_entities': {
   p=renderInput(name,p);
   const data=get(c,k,p.ids,{edition:p.edition,patch:p.patch});
+  if(p.cardCopy?.some(entry=>!data.results.some(r=>r.id===entry.id&&r.status!=='not-found')))throw Error('Invalid cardCopy ID: use a canonical ID included in this render');
+  const synergyIds=new Set(p.cardCopy?.flatMap(entry=>entry.synergyIds??[])??[]);
+  const synergyTargets=new Map(synergyIds.size?c.entities.filter(e=>synergyIds.has(e.id)).map(e=>[e.id,e.name]):[]);
+  if(synergyTargets.size!==synergyIds.size)throw Error('Invalid synergy ID: use a canonical entity ID from search_entities');
+  const entries=p.cardCopy?.map(entry=>entry.synergyIds?{...entry,synergyLinks:entry.synergyIds.map(id=>({id,name:synergyTargets.get(id)}))}:entry);
   return project(data,{layout:p.layout,presentation:p.presentation??null,icons:getSemanticIcons(c),
+   cardCopy:entries?{edition:data.edition,patch:data.patch??null,entries}:null,
    interactions:p.includeInteractions&&p.ids.length>=2&&p.ids.length<=16?interactions(k,p.ids,p.edition):null});
  }
  case 'render_assets': {

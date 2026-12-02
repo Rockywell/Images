@@ -84,3 +84,15 @@ test('default, composed and standalone artwork use the same charge rail and moti
  assert.match(animation.poster.url,/sprite-posters\/[a-f0-9]{20}\.png$/);
  assert.equal(animation.mediaType,'image/gif');
 });
+
+test('render-only copy validates canonical targets and does not mutate underlying knowledge',()=>{
+ const cardCopy=[{id:ids[0],description:'A useful note.',descriptionMode:'replace',
+  synergyIds:[ids[2]]}];
+ const view=run('render_entities',{ids,cardCopy});
+ assert.deepEqual(view.cardCopy,{edition,patch:null,entries:[{...cardCopy[0],synergyLinks:[{id:ids[2],name:'Brimstone'}]}]});
+ assert.deepEqual(view.cards,run('render_entities',{ids}).cards);
+ assert.ok(outputSchemas.render_entities.safeParse(view).success);
+ assert.throws(()=>run('render_entities',{cardCopy:[{id:ids[2],description:'wrong card'}]}),/Invalid cardCopy ID/);
+ assert.throws(()=>run('render_entities',{cardCopy:[{id:ids[0],synergyIds:['bad-id']}]}),/Invalid synergy ID/);
+ assert.throws(()=>run('render_entities',{cardCopy:[{id:ids[0],synergyIds:[ids[0]]}]}),/Invalid presentation arguments/);
+});

@@ -37,13 +37,13 @@ function wikiLink(sources,id) {
  return verifiedArticles.has(id)?wikiOrigin+verifiedArticles.get(id):null;
 }
 const roleRenderers=['auto','detail','comparison','collection'];
-export function project(d,{layout='auto',interactions=null,presentation=null,icons={},assetChoice=null}={}){
+export function project(d,{layout='auto',interactions=null,presentation=null,icons={},assetChoice=null,cardCopy=null}={}){
  if(!roleRenderers.includes(layout))throw Error('Unknown layout');
  const resolved=layout==='auto'?(d.results.length===1?'detail':'comparison'):layout;
  if(resolved==='detail'&&d.results.length!==1)throw Error('Detail requires one entity');
  return {
   schemaVersion:1,edition:d.edition,patch:d.patch??null,datasetRevision:d.datasetRevision,
-  knowledgeRevision:d.knowledgeRevision,layout:resolved,presentation,icons,statMeta,interactions,
+  knowledgeRevision:d.knowledgeRevision,layout:resolved,presentation,icons,statMeta,interactions,...(cardCopy?{cardCopy}:{}),
   cards:d.results.map(r=>{
    const sources=r.facts?.sources??[], assets=r.assets??[];
    const sprite=assetChoice?assets.find(a=>a.id===assetChoice)??null:assets.find(a=>a.role==='sprite')??null;

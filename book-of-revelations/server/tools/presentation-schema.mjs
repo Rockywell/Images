@@ -9,7 +9,7 @@ export const style=z.strictObject({
  columns:px(1,6).optional(), spriteSize:px(16,256).optional(), width:px(32,1000).optional(),
 }).describe('Optional bounded styling. Numeric sizes are CSS pixels except fontWeight and columns.');
 export const component=z.strictObject({
- type:z.enum(['sprite','heading','quote','quality','entity-type','stats','effects','pools','details','edition','related','sources','alternate-art','notes','interactions','title']),
+ type:z.enum(['sprite','heading','quote','description','synergies','quality','entity-type','stats','effects','pools','details','edition','related','sources','alternate-art','notes','interactions','title']),
  visible:z.boolean().optional(), style:style.optional(), expanded:z.boolean().optional(),
  statistics:z.array(statKey).max(24).optional().describe('Only these actual data keys, in this order, e.g. damageMultiplier, tears, shotSpeed. Unknown or absent stats are not invented.'),
  icons:z.strictObject({visible:z.boolean().optional(),position:z.enum(['label','value']).optional(),size:px(10,40).optional()}).optional(),

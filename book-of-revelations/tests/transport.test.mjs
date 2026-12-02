@@ -79,3 +79,18 @@ test('superseded routes are absent in candidate', async () => {
     assert.equal((await worker.fetch(new Request(host + route))).status, 404);
   }
 });
+
+test('production contract exposes inline copy and keeps old cached resource paths resolvable',async()=>{
+ const tool=(await rpc('tools/list',{})).tools.find(x=>x.name==='render_entities');
+ assert.ok(tool.inputSchema.properties.cardCopy);
+ const result=await rpc('tools/call',{name:'render_entities',arguments:{...args,cardCopy:[
+  {id:heart,description:'**A demo note.**',synergyIds:['collectible:118']}
+ ]}});
+ assert.ok(!result.isError,JSON.stringify(result.content));
+ assert.equal(result.structuredContent.cardCopy.entries[0].synergyLinks[0].name,'Brimstone');
+ const newResource=(await rpc('resources/read',{uri:RESOURCE_URI})).contents[0];
+ assert.equal(newResource._meta.ui.prefersBorder,false);
+ assert.match(newResource.text,/picker-caret/);
+ const old='ui://book-of-revelations/entities-v4.html';
+ assert.equal((await rpc('resources/read',{uri:old})).contents[0].uri,old);
+});

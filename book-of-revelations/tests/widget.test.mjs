@@ -56,7 +56,7 @@ async function fixture({motion=false,state=null,stateInitialized=true,toolOutput
    openLink({url}){this.opened.push(url);return Promise.resolve({})}
    callServerTool(req){this.calls.push(req);return Promise.resolve(serve?serve(req):{structuredContent:{...payload,edition:req.arguments.edition}})}
   },
-  project:(result,{presentation,layout,icons})=>({...result,presentation,layout,icons})
+  project:(result,{presentation,layout,icons,cardCopy})=>({...result,presentation,layout,icons,cardCopy})
  };
  finished=import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+(++nonce)).toString('base64'));
  if(defer){while(!app)await new Promise(resolve=>setImmediate(resolve))}else await finished;
@@ -83,6 +83,12 @@ test('automatic keeps grouped defaults and routes original sprite clicks to the 
  assert.equal(cls(root,'head')[0].children[1].children.map(x=>x.tagName).join(','),'h3,p,p,p');
  assert.equal(root.find(x=>x.tagName==='details')[0].open,true);
  assert.equal(root.find(x=>x.tagName==='details')[1].open,false);
+ assert.equal(root.find(x=>x.tagName==='summary')[1].textContent,'Sources');
+ assert.match(root.textContent,/Collectible · Passive/);
+ assert.equal(cls(root,'bar').length,0);
+ assert.equal(cls(root,'head')[0].querySelector('select'),root.querySelector('select'));
+ assert.equal(root.find(n=>n.attrs.class==='picker-caret').length,1);
+ assert.doesNotMatch(root.textContent,/Edition/);
  assert.match(root.textContent,/★{4}/);
  assert.equal(cls(root,'stat')[0].style['--category-color'],'#a61414');
  assert.match(cls(root,'stat-value')[0].textContent,/×2.3.*Beneficial/);
@@ -260,6 +266,60 @@ test('plain stats group multiplier and flat damage under one original color HUD 
  assert.deepEqual(values.map(x=>x.attrs['data-tooltip']),['Damage multiplier · Beneficial change','Flat damage · Beneficial change']);
  assert.ok(values.every(x=>x.tabIndex===0&&x.children[0].classes.has('sr-only')));
  assert.equal(cls(root,'pool-entry').length,3);
+ assert.equal(cls(root,'head')[0].children.at(-1),cls(root,'pool-section')[0]);
+ assert.equal(root.find(x=>x.tagName==='details').at(-1).textContent.includes('Item pools'),false);
  assert.equal(cls(root,'pool-entry')[1].attrs['data-tooltip'],'Battery Bum');
+ assert.equal(cls(root,'pool-entry')[1].style['--pool-size'],'32px');
+ assert.equal(cls(root,'pool-atlas-frame')[1].style.transform,'scale(2)');
+ assert.equal(cls(root,'pool-atlas-frame')[1].style.backgroundPosition,'-80px -112px');
  assert.match(cls(root,'pool-icon')[2].src,/Adoption%20Papers\.png$/);
+});
+
+test('a comparison has just one unlabeled picker above its cards',async()=>{
+ const {root,receive}=await fixture();
+ receive({...payload,cards:[item,{...item,id:'collectible:331'}],layout:'comparison'});
+ assert.equal(root.find(n=>n.tagName==='select').length,1);
+ assert.equal(cls(root,'bar')[0].querySelector('select'),root.querySelector('select'));
+ assert.equal(cls(root,'head').every(head=>!head.querySelector('select')),true);
+ assert.doesNotMatch(root.textContent,/Edition/);
+});
+test('inline copy extends or replaces prose, preserves stats, and expires across editions',async()=>{
+ const {root,receive}=await fixture({serve:({arguments:a})=>({structuredContent:{
+  ...payload,edition:a.edition,results:a.ids.map(id=>({id,status:'verified-mechanics'}))
+ }})});
+ const entry={id:item.id,description:'Read **this**. <img src=x>\n\n- First bullet.'};
+ const data={...payload,cardCopy:{edition:payload.edition,patch:null,entries:[entry]}};
+ receive(data);
+ assert.match(root.textContent,/Additional info/);
+ assert.match(root.textContent,/Homing shots\./);
+ assert.equal(cls(root,'inline-copy')[0].querySelector('strong').textContent,'this');
+ assert.equal(cls(root,'inline-copy')[0].querySelector('li').textContent,'First bullet.');
+ assert.equal(cls(root,'inline-copy')[0].querySelector('img'),null);
+ assert.equal(cls(root,'effect').length,1);
+ const select=root.querySelector('select');select.value='repentance';await select.onchange();
+ assert.doesNotMatch(root.textContent,/Additional info/);
+ const switched=root.querySelector('select');switched.value='repentance-plus';await switched.onchange();
+ assert.match(root.textContent,/Additional info/);
+ receive({...data,cardCopy:{...data.cardCopy,entries:[{...entry,descriptionMode:'replace'}]}});
+ assert.doesNotMatch(root.textContent,/Homing shots\./);
+ assert.match(root.textContent,/Damage multiplier/);
+ assert.equal(cls(root,'stat-value').length,2);
+ const sparse={...item,stats:{},effects:[],status:'indexed-only'};
+ receive({...payload,cards:[sparse],cardCopy:{...data.cardCopy,entries:[{id:item.id,description:'Researched summary'}]}});
+ assert.match(root.textContent,/DescriptionResearched summary/);
+ assert.doesNotMatch(root.textContent,/No verified effect summary/);
+});
+test('model supplied synergy buttons open canonical items and Back restores the original',async()=>{
+ const target={...item,id:'collectible:118',name:'Brimstone',related:[]};
+ const links=[{id:target.id,name:target.name},...item.related];
+ const {root,receive,app}=await fixture({serve:()=>({structuredContent:{...payload,cards:[target]}})});
+ receive({...payload,cardCopy:{edition:payload.edition,patch:null,entries:[{id:item.id,synergies:'A researched example.',synergyLinks:links}]}});
+ assert.equal(root.find(n=>n.tagName==='button'&&n.textContent==='Godhead').length,1);
+ const button=cls(root,'synergy-links')[0].querySelector('button');assert.equal(button.textContent,'Brimstone');
+ await button.onclick();
+ assert.deepEqual(app.calls[0].arguments.ids,[target.id]);
+ assert.match(root.textContent,/Brimstone/);
+ root.find(n=>n.tagName==='button'&&n.textContent==='Back')[0].onclick();
+ assert.match(root.textContent,/Sacred Heart/);
+ assert.match(root.textContent,/A researched example/);
 });

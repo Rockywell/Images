@@ -11,6 +11,19 @@ const layout = z.enum(['detail','comparison','collection']);
 const limit = z.number().int().min(1).max(50);
 const count = z.number().int().nonnegative();
 const revision = z.string().regex(/^[a-f0-9]{40}$/);
+const cardCopyFields={
+ id, description:z.string().trim().min(1).max(2400).optional().describe('Inline Markdown description: paragraphs, bullet lists, bold and italic.'),
+ descriptionMode:z.enum(['append','replace']).optional().describe('Append by default; replace hides the bundled prose effects, not numeric stats. A supplied description fills an otherwise empty summary.'),
+ synergies:z.string().trim().min(1).max(2400).optional().describe('Inline Markdown synergies specific to this item and edition. Does not replace canonical interaction data.'),
+ synergyIds:z.array(id).min(1).max(8).optional().describe('Canonical IDs of researched synergy targets; clickable buttons open those items in the widget.'),
+};
+const cardCopyEntry=z.strictObject(cardCopyFields).refine(entry=>(entry.description||entry.synergies||entry.synergyIds)&&(!entry.descriptionMode||entry.description),{message:'Provide description, synergies, or synergyIds; descriptionMode requires a description.'})
+ .refine(entry=>!entry.synergyIds||(new Set(entry.synergyIds).size===entry.synergyIds.length&&!entry.synergyIds.includes(entry.id)),{message:'Synergy IDs must be unique and cannot include the item itself.'});
+const cardCopyList=z.array(cardCopyEntry).min(1).max(16).superRefine((entries,ctx)=>{
+ if(new Set(entries.map(x=>x.id)).size!==entries.length)ctx.addIssue({code:'custom',message:'Only one cardCopy entry per ID.'});
+ if(entries.reduce((sum,x)=>sum+(x.description?.length??0)+(x.synergies?.length??0),0)>8000)ctx.addIssue({code:'custom',message:'Inline copy must total at most 8000 characters.'});
+});
+const cardCopyScope=z.object({edition,patch:patch.nullable(),entries:z.array(z.object({...cardCopyFields,synergyLinks:z.array(z.object({id,name:z.string()})).optional()})).min(1).max(16)});
 export const inputSchemas = {
   search_entities: z.object({ queries:z.array(z.string().min(1).max(128)).min(1).max(32), type:type.optional(), subtype:subtype.optional(), limit:limit.optional() }),
   list_entities: z.object({ type:type.optional(), subtype:subtype.optional(), offset:count.optional(), limit:limit.optional() }),
@@ -18,7 +31,7 @@ export const inputSchemas = {
   get_assets: z.object({ ids }),
   get_interactions: z.object({ ids:ids.min(2).max(16), edition }),
   get_unlocks: z.object({ ids, edition }),
-  render_entities: z.object({ ids, edition, patch:patch.optional(), layout:z.union([layout,z.literal('auto')]).optional(), includeInteractions:z.boolean().optional(), presentation:presentation.optional() }),
+  render_entities: z.object({ ids, edition, patch:patch.optional(), layout:z.union([layout,z.literal('auto')]).optional(), includeInteractions:z.boolean().optional(), presentation:presentation.optional(), cardCopy:cardCopyList.optional().describe('Optional per-ID, per-render inline copy scoped to the requested edition and patch. Research missing mechanics before supplying text. Does not modify the catalog.') }),
   render_assets: z.strictObject({ ids, edition, patch:patch.optional(), assetId:id.optional().describe('An exact registered asset ID from get_assets; valid only when rendering a single entity. Omit to use each original sprite.'), style:style.optional() }),
 };
 
@@ -33,7 +46,7 @@ const interactions=z.object({edition,status:z.enum(['partial-documented','not-do
 const knowledgeHeader={edition,patch:patch.nullable(),datasetRevision:revision,knowledgeRevision:z.string()};
 const renderResult=z.object({schemaVersion:z.literal(1),...knowledgeHeader,layout,
   cards:z.array(z.looseObject({id,name:z.string(),status,sprite:asset.nullable(),assets:z.array(asset)})),
-  interactions:interactions.nullable(),presentation:presentation.nullable(),icons:z.record(z.string(),z.unknown()),statMeta:z.record(z.string(),z.unknown()),
+  cardCopy:cardCopyScope.optional(),interactions:interactions.nullable(),presentation:presentation.nullable(),icons:z.record(z.string(),z.unknown()),statMeta:z.record(z.string(),z.unknown()),
 });
 export const outputSchemas={
   search_entities:z.object({datasetRevision:revision,results:z.array(z.object({query:z.string(),status:z.enum(['not-found','ambiguous','exact','candidate']),total:count,topMatches:count,matches:z.array(entity.extend({score:count}))}))}),

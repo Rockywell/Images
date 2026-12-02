@@ -14,8 +14,8 @@ const host=()=>globalThis.window?.openai;
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(cls)node.className=cls;return node};
 const globals=new Set(['title','edition','interactions']);
 const headerTypes=['sprite','heading','quote','quality','entity-type'];
-const detailTypes=['pools','sources','alternate-art'];
-const defaultTypes=[...headerTypes,'stats','effects','pools','notes','details','related'];
+const detailTypes=['sources','alternate-art'];
+const defaultTypes=[...headerTypes,'description','stats','effects','pools','synergies','notes','details','related'];
 const wikiHosts=new Set(['bindingofisaacrebirth.wiki.gg']);
 const sourceHosts=new Set([...wikiHosts,'isaacguru.com']);
 const isGameData=u=>u.hostname==='raw.githubusercontent.com'&&/^\/Derugon\/TBoIR-resources\/[0-9a-f]{40}\/[A-Za-z0-9.\/-]+\/(?:info_display|items_metadata|itempools)\.xml$/.test(u.pathname)&&!u.search&&!u.hash;
@@ -27,7 +27,7 @@ function isRenderable(data){
  return !!data&&Array.isArray(data.cards)&&data.cards.length>0&&data.cards.length<=32&&
   data.cards.every(card=>card&&typeof card.id==='string'&&typeof card.name==='string'&&
    ['assets','effects','pools','notes','sources','related'].every(key=>list(card[key])))&&
-  list(data.presentation?.components)&&list(data.interactions?.matches)&&
+  list(data.presentation?.components)&&list(data.cardCopy?.entries)&&list(data.interactions?.matches)&&
   ['repentance','repentance-plus'].includes(data.edition)&&modes.has(data.layout);
 }
 function fingerprint(data){
@@ -270,8 +270,44 @@ function stats(c,d,cfg){
  }
  return grid.children.length?grid:null;
 }
-function effects(c,d,cfg,showFallback){
- if(!c.effects?.length){
+function scopedCopy(d,c){
+ const copy=d.cardCopy;
+ return copy?.edition===d.edition&&copy.patch===(d.patch??null)?copy.entries?.find(entry=>entry?.id===c.id):null;
+}
+function inlineMarkdown(node,text){
+ for(const fragment of text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/)){
+  if(!fragment)continue;
+  node.append(fragment.startsWith('**')&&fragment.endsWith('**')&&fragment.length>4?el('strong',fragment.slice(2,-2)):
+   fragment.startsWith('*')&&fragment.endsWith('*')&&fragment.length>2?el('em',fragment.slice(1,-1)):document.createTextNode(fragment));
+ }
+}
+function copySection(title,text,cfg){
+ if(typeof text!=='string'||!text.trim())return null;
+ const section=style(el('section',undefined,'inline-copy'),cfg?.style);
+ section.append(el('h4',title,'section-heading'));
+ let paragraph=[],list=null,listKey=null;
+ const flush=()=>{if(paragraph.length){const p=el('p');inlineMarkdown(p,paragraph.join(' '));section.append(p);paragraph=[]}};
+ for(const raw of text.slice(0,2400).split(/\r?\n/)){
+  const line=raw.trim();
+  const bullet=/^[-+*]\s+(.+)$/.exec(line),numbered=/^\d+[.)]\s+(.+)$/.exec(line);
+  if(bullet||numbered){
+   flush();const kind=bullet?'ul':'ol';
+   if(listKey!==kind){list=el(kind);listKey=kind;section.append(list)}
+   const item=el('li');inlineMarkdown(item,(bullet??numbered)[1]);list.append(item);
+  }else{
+   list=null;listKey=null;
+   if(line)paragraph.push(line);else flush();
+  }
+ }
+ flush();
+ return section;
+}
+function effects(c,d,cfg,showFallback,replaceProse=false){
+ const stored=replaceProse?[]:(c.effects??[]).map((text,i)=>{
+  const concepts=c.effectConcepts?.[i]??own(c.effectConcepts,text)??[];
+  return {text,icon:(Array.isArray(concepts)?concepts:[concepts])[0]};
+ });
+ if(!stored.length){
   if(!showFallback||Object.keys(c.stats??{}).length||!['indexed-only','edition-only','not-found'].includes(c.status))return null;
   const notice=style(el('div',undefined,'effects-empty muted'),cfg?.style);
   notice.append(el('p',c.status==='not-found'?'No matching catalog item.':'No verified effect summary for this edition in the plugin.'));
@@ -280,13 +316,12 @@ function effects(c,d,cfg,showFallback){
   return notice;
  }
  const ul=style(el('ul',undefined,'effects'),cfg?.style);
- for(const [i,effect] of c.effects.entries()){
-  const li=el('li',undefined,'effect'),concepts=c.effectConcepts?.[i]??own(c.effectConcepts,effect)??[];
-  const concept=(Array.isArray(concepts)?concepts:[concepts])[0],icon=iconNode(concept,cfg?.icons);
+ for(const {text,icon:concept} of stored){
+  const li=el('li',undefined,'effect'),icon=iconNode(concept,cfg?.icons);
   const tint=color(own(d.icons,concept)?.color);
   if(icon&&tint)icon.style.color=tint;
   if(icon&&cfg?.icons?.position!=='value')li.append(icon);
-  li.append(el('span',effect));
+  li.append(el('span',text));
   if(icon&&cfg?.icons?.position==='value')li.append(icon);
   ul.append(li);
  }
@@ -300,10 +335,16 @@ function pools(c,cfg){
   const asset=own(c.poolIcons,label),item=el('li',undefined,'pool-entry');
   const atlas=asset?.url===poolAtlasUrl&&[asset.x,asset.y].every(x=>Number.isInteger(x)&&x>=0&&x<=256&&x%16===0);
   const sprite=cdnUrl(asset);
+  const size=clamp(cfg.icons?.size,10,40)??32;
   if(cfg.icons?.visible!==false&&(atlas||sprite)){
    const art=el(atlas?'span':'img',undefined,atlas?'pool-icon':'pool-icon pool-sprite'),text=el('span',label,'pool-label');
    art.setAttribute('aria-hidden','true');
-   if(atlas){art.style.backgroundImage='url("'+poolAtlasUrl+'")';art.style.backgroundPosition=(-asset.x)+'px '+(-asset.y)+'px';}
+   item.style.setProperty('--pool-size',size+'px');
+   if(atlas){
+    const frame=el('span',undefined,'pool-atlas-frame');
+    frame.style.backgroundImage='url("'+poolAtlasUrl+'")';frame.style.backgroundPosition=(-asset.x)+'px '+(-asset.y)+'px';
+    frame.style.transform='scale('+(size/16)+')';art.append(frame);
+   }
    else {art.alt='';art.src=sprite;art.addEventListener('error',()=>{art.remove();text.className='pool-fallback'},{once:true});}
    item.tabIndex=0;item.setAttribute('data-tooltip',label);item.append(art,text);
   }else item.append(el('span',label,'pool-fallback'));
@@ -349,6 +390,14 @@ function details(title,expanded,children,cfg,entityId,key){
  for(const child of children)if(child)group.append(child);
  return group.children.length>1?group:null;
 }
+function relatedLinks(links,cls){
+ const row=el('div',undefined,cls??'links');
+ for(const r of links){
+  const b=el('button',r.name);b.type='button';b.setAttribute('aria-label','Open '+r.name+' item details');
+  readControl(b);b.onclick=()=>openEntity(r.id);row.append(b);
+ }
+ return row;
+}
 function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
  switch(type){
   case 'sprite':return renderArt(c.sprite,c.name,wikiUrl(c.wikiUrl),wikiUrl(c.wikiSearchUrl),cfg.style,false,c.charge);
@@ -360,8 +409,24 @@ function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
    q.setAttribute('aria-label','Quality '+c.quality+' of 4');return q;
   }
   case 'entity-type':{
-   const text=[c.type,c.subtype].filter(Boolean).join(' · ');
+   const text=[c.type?.replace(/^./,x=>x.toUpperCase()),c.subtype].filter(Boolean).join(' · ');
    return text?style(el('p',text,'muted'),cfg.style):null;
+  }
+  case 'description':{
+   const copy=scopedCopy(d,c);
+   const supplements=copy?.descriptionMode!=='replace'&&(c.effects?.length||Object.keys(c.stats??{}).length);
+   return copySection(supplements?'Additional info':'Description',copy?.description,cfg);
+  }
+  case 'synergies':{
+   const copy=scopedCopy(d,c),canonical=new Set(c.related?.map(x=>x.id));
+   const links=copy?.synergyLinks?.filter(x=>!embedded.has('related')||!canonical.has(x.id))??[];
+   let section=copySection('Synergies',copy?.synergies,cfg);
+   if(!section&&links.length){
+    section=style(el('section',undefined,'inline-copy'),cfg.style);
+    section.append(el('h4','Synergies','section-heading'));
+   }
+   if(links.length)section.append(relatedLinks(links,'links synergy-links'));
+   return section;
   }
   case 'stats':return stats(c,d,cfg);
   case 'effects':return effects(c,d,cfg,fallback);
@@ -378,42 +443,46 @@ function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
    const available=detailTypes.filter(x=>!embedded.has(x)&&childConfigs?.get(x)?.visible!==false);
    const children=available.map(x=>part(x,c,d,childConfigs?.get(x)));
    if(c.assets?.length&&(available.includes('alternate-art')||available.includes('sources')))children.push(el('p','Artwork revision is pinned; edition is unverified unless documented.','muted'));
-   return details('Pools, sources and artwork',false,children,cfg,c.id,'sources');
+   return details('Sources',false,children,cfg,c.id,'sources');
   }
   case 'related':{
    if(!c.related?.length)return null;
-   const nav=style(el('nav',undefined,'related'),cfg.style), links=el('div',undefined,'links');
+   const nav=style(el('nav',undefined,'related'),cfg.style);
    nav.setAttribute('aria-label','Documented synergies and interactions');
-   nav.append(el('h4','Documented synergies & interactions','section-heading'));
-   for(const r of c.related){
-    const b=el('button',r.name);b.type='button';b.setAttribute('aria-label','Open '+r.name+' item details');
-    readControl(b);b.onclick=()=>openEntity(r.id);links.append(b);
-   }
-   nav.append(links);
+   nav.append(el('h4','Documented synergies & interactions','section-heading'),relatedLinks(c.related));
    return nav;
   }
   default:return null;
  }
 }
-function standardCard(c,d,configs=new Map()){
- const item=el('article',undefined,'card'),head=el('div',undefined,'head'),label=el('div');
+function standardCard(c,d,configs=new Map(),picker=null){
+ const shown=new Set(configs.get('related')?.visible===false?[]:['related']);
+ const item=el('article',undefined,'card'),head=el('div',undefined,'head'),label=el('div',undefined,'head-label');
  const draw=(type,fallback=false)=>{
   const cfg=configs.get(type);
-  return cfg?.visible===false?null:part(type,c,d,cfg,type==='details'?new Set(['pools']):new Set(),fallback,configs);
+  return cfg?.visible===false?null:part(type,c,d,cfg,shown,fallback,configs);
  };
  const art=draw('sprite');if(art)head.append(art);
  for(const type of headerTypes.slice(1)){const x=draw(type);if(x)label.append(x)}
  if(label.children.length)head.append(label);
+ if(picker)head.append(picker);
+ const poolRow=draw('pools');if(poolRow)head.append(poolRow);
  if(head.children.length)item.append(head);
- const mechanics=details('Stats and effects',true,[draw('stats'),draw('effects',true)],{expanded:configs.get('stats')?.expanded??configs.get('effects')?.expanded},c.id,'mechanics');
+ const description=draw('description');
+ const effectCfg=configs.get('effects');
+ const effectRows=effectCfg?.visible===false?null:effects(c,d,effectCfg,!description,!!description&&scopedCopy(d,c)?.descriptionMode==='replace');
+ const mechanics=details('Stats and effects',true,[draw('stats'),effectRows],{expanded:configs.get('stats')?.expanded??configs.get('effects')?.expanded},c.id,'mechanics');
  if(mechanics)item.append(mechanics);
- for(const type of ['pools','notes','details','related']){const x=draw(type);if(x)item.append(x)}
+ if(description)item.append(description);
+ for(const type of ['notes','details','synergies','related']){const x=draw(type);if(x)item.append(x)}
  return item.children.length?item:null;
 }
-function orderedCard(c,d,configs,embedded,bespoke){
+function orderedCard(c,d,configs,embedded,bespoke,picker){
  const item=el('article',undefined,bespoke?'card composed-card':'card');
+ const descriptionVisible=configs.some(cfg=>cfg.type==='description'&&cfg.visible!==false);
+ if(picker){const head=el('div',undefined,'inline-picker');head.append(picker);item.append(head)}
  for(const cfg of configs){
-  let node=part(cfg.type,c,d,cfg,embedded,false);
+  let node=cfg.type==='effects'?effects(c,d,cfg,false,descriptionVisible&&scopedCopy(d,c)?.descriptionMode==='replace'):part(cfg.type,c,d,cfg,embedded,false);
   if(node&&typeof cfg.expanded==='boolean'&&['stats','effects'].includes(cfg.type))node=details(cfg.type==='stats'?'Stats':'Effects',cfg.expanded,[node],c.id,cfg.type);
   if(node)item.append(node);
  }
@@ -429,13 +498,16 @@ function backButton(){
  return b;
 }
 function editionControl(data,cfg){
- const label=style(el('label','Edition ','edition'),cfg?.style),select=el('select');
+ const label=style(el('div',undefined,'edition'),cfg?.style),select=el('select'),ns='http://www.w3.org/2000/svg';
+ const caret=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ for(const [key,value] of Object.entries({class:'picker-caret',viewBox:'0 0 16 16','aria-hidden':'true',focusable:'false'}))caret.setAttribute(key,value);
+ path.setAttribute('d','m4 6 4 4 4-4');caret.append(path);
  select.setAttribute('aria-label','Game edition');
  for(const [v,n] of [['repentance','Repentance'],['repentance-plus','Repentance+']]){
   const option=el('option',n);option.value=v;option.selected=v===data.edition;select.append(option);
  }
  readControl(select);
- label.append(select);
+ label.append(select,caret);
  select.onchange=()=>changeEdition(select);
  return label;
 }
@@ -462,14 +534,15 @@ function render(d){
  const bespoke=presentation?.mode==='composable';
  const grouped=!bespoke&&(!components.length||presentation?.preserveDefaultOrder===true);
  root.classList.toggle('composed-widget',!grouped);
+ const single=d.cards.length===1;
  if(grouped){
   const configs=new Map(components.map(cfg=>[cfg.type,cfg]));
   const bar=el('div',undefined,'bar'),back=backButton(),titleCfg=configs.get('title'),editionCfg=configs.get('edition');
-  if(titleCfg?.visible!==false)bar.append(style(el('h2',currentTitle(d)),titleCfg?.style));
+  if(titleCfg?.visible!==false&&(!single||titleCfg||presentation?.title))bar.append(style(el('h2',currentTitle(d)),titleCfg?.style));
   if(back)bar.append(back);
-  if(editionCfg?.visible!==false)bar.append(editionControl(d,editionCfg));
+  if(!single&&editionCfg?.visible!==false)bar.append(editionControl(d,editionCfg));
   if(bar.children.length)root.append(bar);
-  const grid=cardGrid(d,c=>standardCard(c,d,configs));if(grid)root.append(grid);
+  const grid=cardGrid(d,c=>standardCard(c,d,configs,single&&editionCfg?.visible!==false?editionControl(d,editionCfg):null));if(grid)root.append(grid);
   const interactionCfg=configs.get('interactions'),rel=interactionCfg?.visible===false?null:interactions(d,interactionCfg);
   if(rel)root.append(rel);
   if(root.children.length===1)status('None of the selected components have data for this result.');
@@ -477,12 +550,13 @@ function render(d){
  }
  const given=new Set(components.map(c=>c.type));
  const embedded=new Set(components.filter(c=>detailTypes.includes(c.type)).map(c=>c.type));
+ if(bespoke?components.some(c=>c.type==='related'&&c.visible!==false):!components.some(c=>c.type==='related'&&c.visible===false))embedded.add('related');
  const getDefaults=types=>types.filter(type=>!given.has(type)).map(type=>({type}));
- const plan=bespoke?components:[...getDefaults(['title','edition']),...components,...getDefaults([...defaultTypes,'interactions'])];
- let segment=[];
+ const plan=bespoke?components:[...getDefaults(single?(presentation?.title?['title']:[]):['title','edition']),...components,...getDefaults([...defaultTypes,'interactions'])];
+ let segment=[],inlineEdition=!bespoke&&single&&!given.has('edition');
  const flush=()=>{if(segment.length){
-  const grid=cardGrid(d,c=>orderedCard(c,d,segment,embedded,bespoke),bespoke?'composed-grid':'');
-  if(grid)root.append(grid);segment=[];
+  const grid=cardGrid(d,c=>orderedCard(c,d,segment,embedded,bespoke,inlineEdition?editionControl(d):null),bespoke?'composed-grid':'');
+  if(grid){root.append(grid);inlineEdition=false}segment=[];
  }};
  if(history.length){const back=backButton();if(back)root.append(back)}
  for(const cfg of plan){
@@ -517,7 +591,7 @@ async function exactRead(name,args){
  return result;
 }
 function resultProject(result,previous,layout,interactionData=null,presentation=previous.presentation){
- return project(result.structuredContent,{layout,interactions:interactionData,presentation,icons:previous.icons});
+ return project(result.structuredContent,{layout,interactions:interactionData,presentation,icons:previous.icons,cardCopy:previous.cardCopy});
 }
 async function openEntity(id){
  localChange=true;
