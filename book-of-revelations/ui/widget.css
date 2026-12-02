@@ -101,7 +101,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
 .hud-icon{display:inline-block;background-repeat:no-repeat;image-rendering:pixelated}
 .pool-sprite{object-fit:contain}
 /* Color is an extra cue: the accessible labels still spell out the pool modes. */
-.pool-icon[data-pool-mode="both"]{filter:drop-shadow(0 0 1px #56536baa) drop-shadow(0 0 3px #fff9ea) drop-shadow(0 0 4px #fff8)}
-.pool-icon[data-pool-mode="greed"]{filter:drop-shadow(0 0 1px #8a5514df) drop-shadow(0 0 3px #ffca49) drop-shadow(0 0 4px #dda439a8)}
+.pool-icon[data-pool-mode="both"]{filter:drop-shadow(0 0 .7px #56536b80) drop-shadow(0 0 1.8px #fff9eab8)}
+.pool-icon[data-pool-mode="greed"]{filter:drop-shadow(0 0 .7px #8a5514a6) drop-shadow(0 0 1.8px #ffca49c9)}
 .inline-copy{display:grid;gap:5px;line-height:1.45}
 .inline-copy ul,.inline-copy ol{margin:0;padding-inline-start:1.35em}
