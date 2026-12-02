@@ -2,6 +2,7 @@ import {getActiveChargeFact} from './active-charge-knowledge.mjs';
 import {validateIds} from './entity-engine.mjs';
 import {iconDefinitions,semanticIconId} from './semantic-icons.mjs';
 import {semanticIconRevision} from './semantic-icon-revision.mjs';
+import {heartHudAtlas,heartHudFrames,counterHudAtlas,counterHudFrames,cardHudIcon,pocketCardAtlas} from './pool-icons.mjs';
 import {spriteMotion} from './sprite-motion.mjs';
 export {semanticIconId} from './semantic-icons.mjs';
 const root='https://cdn.jsdelivr.net/gh/Rockywell/Images@';
@@ -22,6 +23,9 @@ const source='plugin-custom-pixel-art';
 function resolvedIcon(c,id,original,revision){
  const d=iconDefinitions[id];
  const originalSprite=original?resolveAsset(c,original):null;
+ const hud=Object.hasOwn(heartHudFrames,id)?heartHudFrames[id]:Object.hasOwn(counterHudFrames,id)?counterHudFrames[id]:id==='cards'?cardHudIcon.frame:null;
+ const atlas=Object.hasOwn(heartHudFrames,id)?heartHudAtlas:id==='cards'?cardHudIcon:counterHudAtlas;
+ if(hud)return {id,label:d.label,color:d.color,url:atlas.url,mediaType:'image/png',provenance:'original-game-hud',frame:{x:hud[0],y:hud[1],width:atlas.frameSize,height:atlas.frameSize,atlasWidth:atlas.width,atlasHeight:atlas.height},...(id==='cards'?{pocketAtlas:pocketCardAtlas}:{}),...(originalSprite?{originalSprite}:{})};
  const useOriginal=Boolean(d.staticOriginal&&originalSprite?.mediaType==='image/png');
  const customPath=customIconPath+(d.art??id)+'.png';
  const url=useOriginal?originalSprite.url:(revision?iconRoot+revision+'/'+customPath:null);

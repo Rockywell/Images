@@ -1,6 +1,15 @@
 // Original 16×16 MiniMap frames, from the pinned game's minimap_icons.anm2.
 const upstream='https://cdn.jsdelivr.net/gh/Derugon/TBoIR-resources@9927c3ea3502ddd9a01a4eeae24b7938eb8d5f5f/resources/gfx/ui/';
 export const poolAtlasUrl=upstream+'minimap_icons.png';
+export const cardHudIcon=Object.freeze({url:poolAtlasUrl,width:128,height:176,frameSize:16,frame:[48,64]});
+export const pocketCardAtlas=Object.freeze({url:upstream+'ui_cardfronts.png',width:256,height:144,frameWidth:16,frameHeight:24,frameDefinitions:upstream+'ui_cardfronts.anm2'});
+export const counterHudAtlas=Object.freeze({url:upstream+'hudpickups.png',width:128,height:128,frameSize:16});
+export const counterHudFrames=Object.freeze({coins:[0,0],keys:[16,0],bombs:[0,16],goldenKey:[16,16]});
+export const heartHudAtlas=Object.freeze({url:upstream+'ui_hearts.png',width:112,height:64,frameSize:16});
+export const heartHudFrames=Object.freeze({
+ health:[0,0],redHeart:[0,0],soulHeart:[0,16],blackHeart:[32,16],eternalHeart:[48,0],
+ emptyHeartContainer:[32,0],eternalHeartOverlay:[64,0],
+});
 export const hudAtlasUrls=Object.freeze({classic:upstream+'hudstats.png',color:upstream+'hudstats2.png'});
 export const hudFrames=Object.freeze({
  classic:{damage:[0,16],speed:[0,0],tears:[32,0],range:[16,0],shotSpeed:[48,0],luck:[16,16]},

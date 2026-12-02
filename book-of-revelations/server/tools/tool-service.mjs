@@ -1,3 +1,4 @@
+import {getLegacyReference} from '../engines/legacy-reference.mjs';
 import {researchGap} from '../engines/research-policy.mjs';
 import {search,list,getAssets,get,interactions,unlocks,project} from '../engines/engine.mjs';
 import {getSemanticIcons} from '../engines/asset-engine.mjs';
@@ -12,10 +13,12 @@ export function executeTool(c,k,name,p={}){
   const data=get(c,k,p.ids,{edition:p.edition,patch:p.patch});
   for(const row of data.results){
    if(row.status==='not-found')continue;
+   const legacy=getLegacyReference(row.id);if(legacy)row.legacyReference=legacy;
    const hasStats=Object.entries(row.facts?.stats??{}).some(([key,value])=>key!=='quality'&&value!=null);
    const hasEffects=Boolean(row.facts?.effects?.length);
-   row.cardMechanics={hasStats,hasEffects,...(!hasStats&&!hasEffects?{
-    instruction:'The card has no gameplay rows. Research the requested edition before rendering. If verified, add relevant gameplay stats and effects using cardCopy; otherwise omit them. The empty panel will not display.',
+   const incomplete=row.facts?.summaryScope!=='curated';
+   row.cardMechanics={hasStats,hasEffects,...(incomplete||!hasStats&&!hasEffects?{
+    instruction:'Research the requested edition if details are missing or the user asks for complete mechanics. Check numeric stats and nonnumeric effects separately; one present does not establish the other. When web research confirms missing gameplay, include it in the card via cardCopy (statOverrides for numbers, effectLines for mechanics), not only in chat. Do not invent or repeat fields.',
    }:{})};
   }
   if(data.results.some(r=>r.status!=='verified-mechanics'||r.facts?.summaryScope==='in-game-summary'||r.cardMechanics?.instruction)) data.research=researchGap(p.edition,'Some results have only game metadata or a short in-game summary, or are not verified for this patch.');

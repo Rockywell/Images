@@ -9,6 +9,6 @@ export function researchGap(edition, reason) {
     edition,
     reason,
     sources: ['isaacguru-' + edition, 'isaac-wiki', 'official-patch-notes'].map(key => sources[key]).filter(Boolean),
-    instruction: 'When a result has editionReference, browse that exact item page first; a game summary can omit dynamic or numeric effects. Verify the edition and platform, cite pages consulted, distinguish inference, and do not substitute another edition. Reveal unlock requirements only when explicitly requested.',
+    instruction: 'When a result has editionReference, browse that exact item page first; a game summary can omit numeric stats even when effects are present, and vice versa. After researching mechanics for a card, add verified omissions via cardCopy (statOverrides for numeric stats, effectLines for gameplay effects), not only in prose. Verify the edition and platform, cite pages consulted, distinguish inference, and do not substitute another edition. Reveal unlock requirements only when explicitly requested.',
   };
 }

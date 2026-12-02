@@ -55,7 +55,7 @@ test('engine, tool, and UI imports respect ownership boundaries',()=>{
    const body=readFileSync(new URL(dir+file,project),'utf8');
    return [...body.matchAll(/^(?:import|export)[^\n]+from\s*['"]([^'"]+)['"]/gm)].map(x=>x[1]);
  });
- assert.ok(importsOf('server/engines/').every(x=>x.startsWith('./')||['../../data/active-charges.json','../../data/item-reference.json'].includes(x)));
+ assert.ok(importsOf('server/engines/').every(x=>x.startsWith('./')||['../../data/active-charges.json','../../data/item-reference.json','../../data/legacy-reference.json'].includes(x)));
  assert.ok(importsOf('server/tools/').every(x=>x==='zod'||x.startsWith('./')||x.startsWith('../engines/')));
  assert.deepEqual(importsOf('ui/').sort(),['../server/engines/presentation-engine.mjs','../server/engines/pool-icons.mjs','./native-icons.mjs','./pool-fit.mjs','@modelcontextprotocol/ext-apps'].sort());
 });

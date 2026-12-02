@@ -49,6 +49,7 @@ const entity=z.looseObject({id,name:z.string(),type,subtype:subtype.nullish(),id
 const asset=z.looseObject({id:z.string(),entityId:id,role:z.string(),url:z.url(),encodedPath:z.string(),mediaType:z.string(),motion:z.string()});
 const facts=z.looseObject({edition,patch:patch.nullish(),sources:z.array(z.url())});
 const status=z.enum(['not-found','indexed-only','edition-only','verified-mechanics']);
+const legacyReference=z.object({source:z.string(),edition:z.null(),instruction:z.string(),entries:z.array(z.object({sourceKey:z.string(),fields:z.record(z.string(),z.unknown())}))});
 const cardMechanics=z.object({hasStats:z.boolean(),hasEffects:z.boolean(),instruction:z.string().optional()});
 const interactionRecord=z.looseObject({ids,editions:z.array(edition),summary:z.string(),sources:z.array(z.url())});
 const interactions=z.object({edition,status:z.enum(['partial-documented','not-documented']),complete:z.literal(false),matches:z.array(interactionRecord),research:research.optional()});
@@ -60,7 +61,7 @@ const renderResult=z.object({schemaVersion:z.literal(1),...knowledgeHeader,layou
 export const outputSchemas={
   search_entities:z.object({datasetRevision:revision,results:z.array(z.object({query:z.string(),status:z.enum(['not-found','ambiguous','exact','candidate']),total:count,topMatches:count,matches:z.array(entity.extend({score:count}))}))}),
   list_entities:z.object({datasetRevision:revision,total:count,offset:count,nextOffset:count.nullable(),results:z.array(entity)}),
-  get_entities:z.object({...knowledgeHeader,results:z.array(z.looseObject({id,status,entity:entity.optional(),facts:facts.nullish(),assets:z.array(asset).optional(),cardMechanics:cardMechanics.optional()})),research:research.optional()}),
+  get_entities:z.object({...knowledgeHeader,results:z.array(z.looseObject({id,status,entity:entity.optional(),facts:facts.nullish(),assets:z.array(asset).optional(),cardMechanics:cardMechanics.optional(),legacyReference:legacyReference.optional()})),research:research.optional()}),
   get_assets:z.object({datasetRevision:revision,results:z.array(z.object({id,status:z.enum(['not-found','no-assets','found']),assets:z.array(asset)}))}),
   get_interactions:interactions,
   get_unlocks:z.object({...knowledgeHeader,results:z.array(z.object({id,status:z.enum(['verified','unknown','not-found']),unlock:z.union([z.string(),z.array(z.string())]).nullable(),sources:z.array(z.url())})),research:research.optional()}),

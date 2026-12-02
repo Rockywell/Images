@@ -14,9 +14,9 @@ export function get(c,k,ids,{edition,patch,includeUnlocks=false}={}){
   const raw=k.entities[id]?.[edition]??(reference?.gameId?.startsWith('c')?k.entities[typedIdentity]?.[edition]:null);
   const curated=patch&&raw?.patch!==patch?null:raw;
   const metadata=reference?.facts;
-  const facts=curated?{...metadata,...curated,sources:[...new Set([...(curated.sources??[]),...(metadata?.sources??[])])],summaryScope:'curated'}:metadata?{...metadata}:null;
+  const facts=curated?{...metadata,...curated,...(metadata?.stats||curated.stats?{stats:{...metadata?.stats,...curated.stats}}:{}),sources:[...new Set([...(curated.sources??[]),...(metadata?.sources??[])])],summaryScope:'curated'}:metadata?{...metadata}:null;
   if(facts&&!includeUnlocks)delete facts.unlock;
-  const status=curated||metadata?.effects?.length?'verified-mechanics':
+  const status=curated||metadata?.effects?.length||Object.keys(metadata?.stats??{}).length?'verified-mechanics':
    patch&&(raw||reference&&!reference.match)?'edition-only':'indexed-only';
   const charge=getActiveCharge(c,entity,edition,{patch});
   const notes=status==='edition-only'?['The selected patch has no matching bundled mechanics.']:[];

@@ -22,13 +22,27 @@ test('semantic concept aliases and colors are centralized, independent of typed 
  assert.throws(()=>getSemanticIcons(catalog,{customRevision:'main'}),/Invalid semantic-icon CDN revision/);
 });
 
-test('custom PNG icons use a separate immutable pin while verified Bomb art is reused',()=>{
+test('custom PNG icons use a separate immutable pin and real HUD icons keep original atlas frames',()=>{
  const icons=getSemanticIcons(catalog,{customRevision:pin});
  for(const [id,icon] of Object.entries(icons)){
   assert.equal(icon.mediaType,'image/png');
-  if(id==='bombs'){
-   assert.equal(icon.provenance,'original-game-sprite');
-   assert.equal(icon.url,catalog.assetBase+'Isaac/Pickups/Bombs/Bomb.png');
+  if(id==='cards'){
+   assert.equal(icon.provenance,'original-game-hud');assert.match(icon.url,/minimap_icons[.]png$/);
+   assert.deepEqual([icon.frame.x,icon.frame.y],[48,64]);
+   assert.match(icon.pocketAtlas.url,/ui_cardfronts[.]png$/);
+   continue;
+  }
+  if(['coins','bombs','keys'].includes(id)){
+   assert.equal(icon.provenance,'original-game-hud');
+   assert.match(icon.url,/hudpickups[.]png$/);
+   assert.equal(icon.frame.atlasWidth,128);
+   if(id==='bombs')assert.equal(icon.originalSprite.url,catalog.assetBase+'Isaac/Pickups/Bombs/Bomb.png');
+   continue;
+  }
+  if(['health','redHeart','soulHeart','blackHeart','eternalHeart'].includes(id)){
+   assert.equal(icon.provenance,'original-game-hud');
+   assert.match(icon.url,/ui_hearts\.png$/);
+   assert.equal(icon.frame.width,16);assert.equal(icon.frame.atlasWidth,112);
    continue;
   }
   const file=(iconDefinitions[id].art??id)+'.png';

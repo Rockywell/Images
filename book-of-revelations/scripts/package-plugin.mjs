@@ -61,6 +61,7 @@ export function stagePlugin(out,{baseline,legacy,apps,version='0.48.3'}={}) {
   write(join(ref,'catalog-index.json'),{sourceRevision:catalog.sourceRevision,assetBase:catalog.assetBase,
     entityCount:manifest.entityCount,assetCount:manifest.assetCount,knowledgeRevision:knowledge.revision,shards:manifest.shards});
   write(join(ref,'mechanics.json'),knowledge);
+  cpSync(join(root,'data','legacy-reference.json'),join(ref,'legacy-reference.json'));
   write(join(ref,'source-policy.json'),{sources,defaultResearch:researchGap('repentance-plus','Do not assert an edition or patch beyond the evidence.').instruction});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

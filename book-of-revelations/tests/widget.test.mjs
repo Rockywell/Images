@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
 import {iconShapes} from '../ui/native-icons.mjs';
-import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor,groupPoolIcons} from '../server/engines/pool-icons.mjs';
+import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor,groupPoolIcons,heartHudAtlas,heartHudFrames,counterHudAtlas,counterHudFrames,cardHudIcon} from '../server/engines/pool-icons.mjs';
 
 const source=readFileSync(new URL('../ui/widget.mjs',import.meta.url),'utf8')
  .replace("import {App} from '@modelcontextprotocol/ext-apps';",'const App=globalThis.widgetFixture.App;')
  .replace("import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const {statMeta,effectLineKey,repeatsCardMetadata}=globalThis.widgetFixture;')
  .replace("import {fitPools} from './pool-fit.mjs';",'const fitPools=()=>({});')
  .replace("import {iconShapes} from './native-icons.mjs';",'const {iconShapes}=globalThis.widgetFixture;')
- .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons}=globalThis.widgetFixture;');
+ .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons,heartHudAtlas,heartHudFrames,counterHudAtlas,counterHudFrames,cardHudIcon} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons,heartHudAtlas,heartHudFrames,counterHudAtlas,counterHudFrames,cardHudIcon}=globalThis.widgetFixture;');
 const cdn='https://cdn.jsdelivr.net/gh/Rockywell/Images@'+('a'.repeat(40))+'/';
 const wiki='https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart';
 class Node {
@@ -51,7 +51,7 @@ async function fixture({motion=false,state=null,stateInitialized=true,toolOutput
  const media={matches:motion,addEventListener(name,cb){this.onchange=cb}};
  globalThis.matchMedia=()=>media;
  let app;
- globalThis.widgetFixture={statMeta,effectLineKey,repeatsCardMetadata,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons,
+ globalThis.widgetFixture={statMeta,effectLineKey,repeatsCardMetadata,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons,heartHudAtlas,heartHudFrames,counterHudAtlas,counterHudFrames,cardHudIcon,
   App:class {
    constructor(){app=this;this.opened=[];this.calls=[]}
    connect(){if(!defer)start();return whenConnect}
@@ -215,15 +215,15 @@ test('related controls have a visible heading, and Back is local after remount',
  await next.finish();
 });
 
-test('verified charge appears to the left of the sprite in original-art-only presentations',async()=>{
+test('verified charge appears just to the right of the sprite in original-art-only presentations',async()=>{
  const {root,receive}=await fixture();
  const charge={kind:'rooms',pips:6,sprite:{url:cdn+'Isaac/Mechanics/Recharge%20Bars/Recharge%206%20Rooms.png'}};
  const d={...payload,cards:[{...item,charge}],presentation:{mode:'composable',components:[{type:'sprite'}]}};
  receive(d);
  const art=cls(root,'art-frame')[0];
- assert.equal(art.children[0].attrs['aria-label'],'6 charge pips');
- assert.equal(art.children[0].querySelector('img').src,charge.sprite.url);
- assert.equal(art.children[1].querySelector('img').src,item.sprite.url);
+ assert.equal(art.children[0].querySelector('img').src,item.sprite.url);
+ assert.equal(art.children[1].attrs['aria-label'],'6 charge pips');
+ assert.equal(art.children[1].querySelector('img').src,charge.sprite.url);
  receive({...d,cards:[{...item,charge:{kind:'time',pips:null,sprite:charge.sprite}}]});
  assert.equal(cls(root,'charge-rail')[0].attrs['aria-label'],'Timed recharge');
  assert.equal(cls(root,'charge-pip').length,0);
@@ -387,4 +387,22 @@ test('a pool label opens on tap, toggles, and dismisses on Escape',async()=>{
  assert.equal(entry.attrs['data-pool-open'],'');
  entry.events.keydown({key:'Escape'});
  assert.equal(entry.attrs['data-pool-open'],undefined);
+});
+
+test('heart stats use the original HUD atlas for red, blue, black and Eternal Hearts',async()=>{
+ const {root,receive}=await fixture();
+ receive({...payload,cards:[{...item,stats:{redHeartContainers:1,soulHearts:1,blackHearts:2,eternalHearts:1}}]});
+ const icons=cls(root,'hud-icon');
+ assert.equal(icons.length,4);
+ assert.ok(icons.every(x=>x.style.backgroundImage.includes('ui_hearts.png')));
+ assert.deepEqual(icons.map(x=>x.style.backgroundPosition),['0px 0px','0px -22px','-44px -22px','-66px 0px']);
+ assert.ok(icons.every(x=>x.style.backgroundSize==='154px 88px'));
+});
+
+test('coins, bombs, and keys use the real inventory counter HUD art, not pickups',async()=>{
+ const {root,receive}=await fixture();
+ receive({...payload,cards:[{...item,stats:{coins:1,bombs:1,keys:1}}]});
+ const icons=cls(root,'hud-icon');
+ assert.deepEqual(icons.map(x=>x.style.backgroundPosition),['0px 0px','0px -22px','-22px 0px']);
+ assert.ok(icons.every(x=>x.style.backgroundImage.includes('hudpickups.png')));
 });

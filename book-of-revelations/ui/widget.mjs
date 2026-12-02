@@ -2,7 +2,7 @@ import {App} from '@modelcontextprotocol/ext-apps';
 import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
 import {fitPools} from './pool-fit.mjs';
 import {iconShapes} from './native-icons.mjs';
-import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons} from '../server/engines/pool-icons.mjs';
+import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons,heartHudAtlas,heartHudFrames,counterHudAtlas,counterHudFrames,cardHudIcon} from '../server/engines/pool-icons.mjs';
 
 const root=document.getElementById('app');
 const app=new App({name:'Book of Revelations',version:'1.0.0'});
@@ -24,7 +24,7 @@ const detailTypes=['sources','alternate-art'];
 const defaultTypes=[...headerTypes,'description','stats','effects','pools','synergies','notes','related'];
 const wikiHosts=new Set(['bindingofisaacrebirth.wiki.gg']);
 const sourceHosts=new Set([...wikiHosts,'isaacguru.com']);
-const isGameData=u=>u.hostname==='raw.githubusercontent.com'&&/^\/Derugon\/TBoIR-resources\/[0-9a-f]{40}\/[A-Za-z0-9.\/-]+\/(?:info_display|items_metadata|itempools)\.xml$/.test(u.pathname)&&!u.search&&!u.hash;
+const isGameData=u=>u.hostname==='raw.githubusercontent.com'&&/^\/Derugon\/TBoIR-resources\/[0-9a-f]{40}\/[A-Za-z0-9.\/-]+\/(?:info_display|items_metadata|itempools|items)\.xml$/.test(u.pathname)&&!u.search&&!u.hash;
 const modes=new Set(['detail','comparison','collection']);
 const own=(obj,key)=>obj&&typeof key==='string'&&Object.hasOwn(obj,key)?obj[key]:undefined;
 
@@ -171,8 +171,8 @@ function chargeRail(charge){
 }
 function renderArt(asset,name,exactWiki,searchWiki,options,lazy=false,charge=null){
  const frame=style(el('div',undefined,'art-frame'),options),art=el('div',undefined,'art');
- const rail=chargeRail(charge);if(rail)frame.append(rail);
  frame.append(art);
+ const rail=chargeRail(charge);if(rail)frame.append(rail);
  const url=cdnUrl(asset);
  if(!url){art.append(el('span','No sprite','muted'));return frame}
  const href=exactWiki||searchWiki||url;
@@ -212,6 +212,11 @@ function statOutcome(meta,n){
 }
 function iconNode(concept,iconOptions){
  if(iconOptions?.visible===false)return null;
+ const heart=own(heartHudFrames,concept);
+ if(heart)return atlasIcon(heart,heartHudAtlas.url,[heartHudAtlas.width,heartHudAtlas.height],iconOptions);
+ const counter=own(counterHudFrames,concept);
+ if(counter)return atlasIcon(counter,counterHudAtlas.url,[counterHudAtlas.width,counterHudAtlas.height],iconOptions);
+ if(concept==='cards')return atlasIcon(cardHudIcon.frame,cardHudIcon.url,[cardHudIcon.width,cardHudIcon.height],iconOptions);
  const shape=own(iconShapes,concept)??iconShapes.effect,ns='http://www.w3.org/2000/svg';
  const svg=document.createElementNS(ns,'svg');
  for(const [k,v] of Object.entries({class:'semantic-icon',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.75','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
@@ -228,17 +233,20 @@ function hudIcon(concept,options){
  if(options?.visible===false)return null;
  const frame=own(hudFrames.color,concept);
  if(!frame)return iconNode(concept,options);
+ return atlasIcon(frame,hudAtlasUrls.color,[64,64],options);
+}
+function atlasIcon(frame,url,dimensions,options){
  const icon=el('span',undefined,'semantic-icon hud-icon');
  icon.setAttribute('aria-hidden','true');
  const size=clamp(options?.size,8,48)??22;
  const factor=size/16;
  icon.style.setProperty('--icon-size',size+'px');
- icon.style.backgroundImage='url("'+hudAtlasUrls.color+'")';
+ icon.style.backgroundImage='url("'+url+'")';
  icon.style.backgroundPosition=(-frame[0]*factor)+'px '+(-frame[1]*factor)+'px';
- icon.style.backgroundSize=Array.from([64,64],v=>v*factor+'px').join(' ');
+ icon.style.backgroundSize=dimensions.map(v=>v*factor+'px').join(' ');
  return icon;
 }
-const statOrder=['damage','tears','shotSpeed','range','speed','luck','health','redHeart','soulHeart','blackHeart'];
+const statOrder=['damage','tears','shotSpeed','range','speed','luck','health','redHeart','soulHeart','blackHeart','eternalHeart'];
 const damageOrder=['damageMultiplier','flatDamage','damage'];
 function statGroup(key,meta){return ['auraDamagePerTick','auraTicksPerSecond','beamDamageTicks','beamDurationSecondsApprox'].includes(key)?key:meta?.concept??key}
 function visibleStats(c,d){
@@ -446,7 +454,7 @@ function sourceLinks(c,cfg){
  for(const source of c.sources??[]){
   const href=safeUrl(source,u=>sourceHosts.has(u.hostname)||isGameData(u));
   if(!href||seen.has(href))continue;
-  const label=wikiUrl(href)?'Wiki':new URL(href).hostname==='isaacguru.com'?'IsaacGuru':href.endsWith('/itempools.xml')?'Game pool data':href.endsWith('/items_metadata.xml')?'Game item data':'In-game descriptions';
+  const label=wikiUrl(href)?'Wiki':new URL(href).hostname==='isaacguru.com'?'IsaacGuru':href.endsWith('/itempools.xml')?'Game pool data':href.endsWith('/items.xml')?'Game pickup data':href.endsWith('/items_metadata.xml')?'Game item data':'In-game descriptions';
   links.append(openLink(href,label));seen.add(href);
  }
  const verifiedWiki=wikiUrl(c.wikiUrl);

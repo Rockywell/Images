@@ -9,10 +9,11 @@ export function itemReference(entity,edition,patch){
  const num=id.slice(1);
  const metadata=id.startsWith('c')?own(snapshot.collectibles,num):null;
  const effects=own(snapshot.effects,id)??[];
+ const grants=id.startsWith('c')?own(snapshot.pickupGrants,num):null;
  const sources=[url,...(metadata?[snapshot.sources.itempools,snapshot.sources.items_metadata]:[]),
-  ...(effects.length?[snapshot.sources.info_display]:[])];
+  ...(effects.length?[snapshot.sources.info_display]:[]),...(grants?[snapshot.sources.items]:[])];
  const match=!patch||patch===snapshot.patch;
  return {url,gameId:id,verifiedPatch:snapshot.patch,match,
   facts:match&&(metadata||effects.length)?{edition,patch:snapshot.patch,quality:metadata?.[0]??null,pools:metadata?.[1]??[],
-    effects,summaryScope:effects.length?'in-game-summary':'game-metadata',sources}:null};
+    effects,...(grants?{stats:grants.stats,pickupGrants:grants}:{}),summaryScope:effects.length?'in-game-summary':grants?'game-fields':'game-metadata',sources}:null};
 }

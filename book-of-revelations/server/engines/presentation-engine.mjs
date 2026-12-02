@@ -7,8 +7,8 @@ export const statMeta=Object.freeze({
  damageMultiplier:meta('damage','Damage multiplier','multiplier'),
  tears:meta('tears','Tears'), fireRate:meta('tears','Fire rate'), fireRateMultiplier:meta('tears','Fire rate multiplier','multiplier'), tearDelay:meta('tears','Tear delay','delta','lower'),
  shotSpeed:meta('shotSpeed','Shot speed'), range:meta('range','Range'), speed:meta('speed','Movement speed'), movementSpeed:meta('speed','Movement speed'), luck:meta('luck','Luck'),
- health:meta('health','Health'), redHeartContainers:meta('redHeart','Red hearts'), soulHearts:meta('soulHeart','Soul hearts'), blackHearts:meta('blackHeart','Black hearts'),
- bombs:meta('bombs','Bombs'), keys:meta('keys','Keys'), coins:meta('coins','Coins'),
+ health:meta('health','Health'), redHeartContainers:meta('redHeart','Red Heart containers'), soulHearts:meta('soulHeart','Soul hearts'), blackHearts:meta('blackHeart','Black hearts'), eternalHearts:meta('eternalHeart','Eternal Hearts'),
+ bombs:meta('bombs','Bombs'), keys:meta('keys','Keys'), coins:meta('coins','Coins'), cards:meta('cards','Cards'),
  activeCharge:meta('activeCharge','Active charge','number','neutral'), quality:meta('quality','Quality','number','neutral'),
  auraDamagePerTick:meta('damage','Aura damage/tick','number','neutral'), auraTicksPerSecond:meta('tears','Aura ticks/sec','number','neutral'),
  beamDamageTicks:meta('damage','Beam ticks','number','neutral'), beamDurationSecondsApprox:meta('tears','Beam duration (s)','number','neutral'),
@@ -22,6 +22,8 @@ export function repeatsCardMetadata(text){
 // Map only documented bundled effects. Never infer mechanics from free-form labels.
 const effectConcepts=new Map([
  ['Adds a filled red-heart container and restores red-heart health.',['redHeart']],
+ ['Adds a Red Heart container and fully restores Red Heart health.',['redHeart']],
+ ['Fully restores Red Heart health on pickup.',['redHeart']],
  ['Homing tears.',['homing']],
  ['Homing tears',['homing']],
  ['On use, grants one Soul Heart.',['soulHeart']],

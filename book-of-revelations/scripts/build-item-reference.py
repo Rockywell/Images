@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build edition-bound base quality, pool membership, and in-game summaries.
+"""Build edition-bound quality, pool membership, fixed pickup grants, and in-game summaries.
 
 Pass a directory holding the pinned inputs named in build(). Factual
 descriptions cover only unconditional entries; never merge synergies, runtime
@@ -39,6 +39,25 @@ TYPES = {"active":"collectible", "passive":"collectible", "familiar":"collectibl
 def normalize(value):
     return re.sub(r"[^a-z0-9]", "", value.lower())
 
+# Only explicit pickup grants. Cache flags say which stats the game recalculates,
+# not what value it adds. Red-heart refill (hearts) is stored separately in
+# half-hearts so it is never confused with a new container or a literal gain.
+GRANTS = {"maxhearts": ("redHeartContainers", 2), "soulhearts": ("soulHearts", 2),
+          "blackhearts": ("blackHearts", 2), "coins": ("coins", 1),
+          "bombs": ("bombs", 1), "keys": ("keys", 1)}
+
+def pickup_grants(items):
+    result = {}
+    for x in items:
+        if TYPES[x.tag] != "collectible":
+            continue
+        stats = {name: int(x.get(attr,"0"))/units
+                 for attr,(name,units) in GRANTS.items() if int(x.get(attr,"0")) != 0}
+        heal = int(x.get("hearts","0"))
+        if stats or heal:
+            result[x.get("id")] = {"stats":stats, **({"redHeartRefillHalfUnits":heal} if heal else {})}
+    return result
+
 def build(directory):
     entities = [e for shard in (ROOT / "data/catalog").glob("*.json")
                 for e in json.loads(shard.read_text())["entities"] if e["type"] in TYPES.values()]
@@ -77,7 +96,7 @@ def build(directory):
                     base = [t for t in texts if t and "<" not in t and ">" not in t and len(t)<=240]
                     # Use base and first-copy descriptions, never hidden conditional synergies or game UI markup.
                     if base: effects[("c" if x.tag=="collectible" else "t")+x.get("id")]=list(dict.fromkeys(base))
-        result[edition] = {"patch":source["patch"],"sources":urls,"entityIds":mapping,"effects":effects,
+        result[edition] = {"patch":source["patch"],"sources":urls,"entityIds":mapping,"effects":effects,"pickupGrants":pickup_grants(items),
              "collectibles":{i:[quality.get(i),pools.get(i,[])] for typ,i in sorted(ids) if typ=="collectible"}}
     return result
 
