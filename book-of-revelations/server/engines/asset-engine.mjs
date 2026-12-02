@@ -52,3 +52,5 @@ export function getActiveCharge(c,entity,edition,options){
  const asset=id&&c.assets.find(a=>a.id===id&&a.role==='sprite');
  return {...charge,sprite:asset?{...resolveAsset(c,asset),width:60,height:270,provenance:'original-game-sprite'}:null};
 }
+
+export {poolIconsFor} from './pool-icons.mjs';

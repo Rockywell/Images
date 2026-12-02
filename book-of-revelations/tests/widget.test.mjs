@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {iconShapes} from '../ui/native-icons.mjs';
+import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor} from '../server/engines/pool-icons.mjs';
 
 const source=readFileSync(new URL('../ui/widget.mjs',import.meta.url),'utf8')
  .replace("import {App} from '@modelcontextprotocol/ext-apps';",'const App=globalThis.widgetFixture.App;')
- .replace("import {project,statMeta} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const statMeta={};');
+ .replace("import {project,statMeta} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const statMeta={};')
+ .replace("import {iconShapes} from './native-icons.mjs';",'const {iconShapes}=globalThis.widgetFixture;')
+ .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames}=globalThis.widgetFixture;');
 const cdn='https://cdn.jsdelivr.net/gh/Rockywell/Images@'+('a'.repeat(40))+'/';
 const wiki='https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart';
 class Node {
@@ -39,12 +43,13 @@ async function fixture({motion=false,state=null,stateInitialized=true,toolOutput
  globalThis.document={
   getElementById:id=>root.find(x=>x.id===id)[0]??null,
   createElement:tag=>new Node(tag),
+  createElementNS:(_,tag)=>new Node(tag),
   createTextNode:text=>new Node('#text',text)
  };
  const media={matches:motion,addEventListener(name,cb){this.onchange=cb}};
  globalThis.matchMedia=()=>media;
  let app;
- globalThis.widgetFixture={
+ globalThis.widgetFixture={iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,
   App:class {
    constructor(){app=this;this.opened=[];this.calls=[]}
    connect(){if(!defer)start();return whenConnect}
@@ -99,7 +104,7 @@ test('targeted customized overrides keep the grouped layout and persist across e
  assert.doesNotMatch(root.textContent,/Homing shots \+ DMG up/);
  assert.equal(cls(root,'stat').length,1);
  assert.equal(cls(root,'stat')[0].style['--category-color'],'#fff');
- assert.equal(cls(root,'stat-value')[0].children[0].style['--icon-size'],'22px');
+ assert.equal(cls(root,'semantic-icon')[0].style['--icon-size'],'22px');
  assert.equal(root.find(x=>x.tagName==='details')[1].open,true);
  const select=root.querySelector('select');select.value='repentance';await select.onchange();
  assert.equal(app.calls[0].arguments.edition,'repentance');
@@ -142,7 +147,7 @@ test('untrusted sprite links are not emitted and model map keys do not resolve p
  const {root,receive}=await fixture();receive({...payload,cards:[{...item,stats:JSON.parse('{"constructor":2}'),sprite:{url:'https://example.com/unsafe.png'}}]});
  assert.equal(root.find(x=>x.tagName==='img').filter(x=>x.src==='https://example.com/unsafe.png').length,0);
  assert.match(root.textContent,/No sprite/);
- assert.equal(cls(root,'stat-label')[0].textContent,'constructor');
+ assert.match(cls(root,'stat-value')[0].textContent,/constructor:/);
 });
 
 test('snapshot paints before initialize and ignores replay without resetting edition or detail toggles',async()=>{
@@ -237,4 +242,24 @@ test('exact edition read cache reuses successes but does not cache failed result
  assert.equal(attempts,3);
  await change('repentance');await change('repentance-plus');
  assert.equal(attempts,3);
+});
+
+test('plain stats group multiplier and flat damage under one original color HUD sword',async()=>{
+ const {root,receive}=await fixture();
+ const card={...item,stats:{flatDamage:1,shotSpeed:-.25,damageMultiplier:2.3},
+  pools:['Angel Room','Battery Bum','Baby Shop'],
+  poolIcons:poolIconsFor(['Angel Room','Battery Bum','Baby Shop'])};
+ const flatDamage={concept:'damage',label:'Flat damage',color:'#a61414',direction:'higher',format:'delta'};
+ receive({...payload,cards:[card],statMeta:{...payload.statMeta,flatDamage}});
+ const [damage,shot]=cls(root,'stat');
+ assert.match(damage.children[0].style.backgroundImage,/hudstats2\.png/);
+ assert.equal(damage.children[0].style.backgroundPosition,'0px 0px');
+ assert.equal(shot.children[0].style.backgroundPosition,'-22px -22px');
+ const values=cls(damage,'stat-value');
+ assert.deepEqual(values.map(x=>x.children[1].textContent),['×2.3','+1']);
+ assert.deepEqual(values.map(x=>x.attrs['data-tooltip']),['Damage multiplier · Beneficial change','Flat damage · Beneficial change']);
+ assert.ok(values.every(x=>x.tabIndex===0&&x.children[0].classes.has('sr-only')));
+ assert.equal(cls(root,'pool-entry').length,3);
+ assert.equal(cls(root,'pool-entry')[1].attrs['data-tooltip'],'Battery Bum');
+ assert.match(cls(root,'pool-icon')[2].src,/Adoption%20Papers\.png$/);
 });

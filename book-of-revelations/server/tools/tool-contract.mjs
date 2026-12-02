@@ -2,7 +2,7 @@ export const RESOURCE_URI='ui://book-of-revelations/entities-v3.html';
 export const PRIOR_RESOURCE_URI='ui://book-of-revelations/entities-v2.html';
 export const LEGACY_RESOURCE_URI='ui://book-of-revelations/entities-v1.html';
 export const RESOURCE_MIME='text/html;profile=mcp-app';
-export const resourceMeta={ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:['https://cdn.jsdelivr.net']}},'openai/widgetCSP':{redirect_domains:['https://bindingofisaacrebirth.wiki.gg','https://isaacguru.com','https://cdn.jsdelivr.net']}};
+export const resourceMeta={ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:['https://cdn.jsdelivr.net']}},'openai/widgetCSP':{redirect_domains:['https://bindingofisaacrebirth.wiki.gg','https://isaacguru.com','https://cdn.jsdelivr.net','https://raw.githubusercontent.com']}};
 const renderMeta=(invoking,invoked)=>({ui:{resourceUri:RESOURCE_URI},'openai/outputTemplate':RESOURCE_URI,'openai/toolInvocation/invoking':invoking,'openai/toolInvocation/invoked':invoked});
 export const descriptors={
  search_entities:{title:'Search Isaac entities',description:'Resolve up to 32 exact names, aliases or misspellings in one request. Returns candidates and ambiguity; does not render.'},

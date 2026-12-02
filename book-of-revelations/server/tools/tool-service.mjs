@@ -9,7 +9,7 @@ export function executeTool(c,k,name,p={}){
  case 'list_entities': return {datasetRevision:c.sourceRevision,...list(c,p)};
  case 'get_entities': {
   const data=get(c,k,p.ids,{edition:p.edition,patch:p.patch});
-  if(data.results.some(r=>r.status!=='verified-mechanics')) data.research=researchGap(p.edition,'One or more records are missing, indexed only, or not verified for the requested patch.');
+  if(data.results.some(r=>r.status!=='verified-mechanics'||r.facts?.summaryScope==='in-game-summary')) data.research=researchGap(p.edition,'Some results have only game metadata or a short in-game summary, or are not verified for this patch.');
   return data;
  }
  case 'get_assets': return getAssets(c,p.ids);

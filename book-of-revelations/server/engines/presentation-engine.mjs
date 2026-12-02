@@ -1,5 +1,6 @@
 // Transport-neutral view model. The widget reuses this after edition changes.
 import {iconDefinitions} from './semantic-icons.mjs';
+import {poolIconsFor} from './pool-icons.mjs';
 const meta=(concept,label,format='delta',direction='higher')=>({concept,label,color:iconDefinitions[concept].color,format,direction});
 export const statMeta=Object.freeze({
  damage:meta('damage','Damage'), flatDamage:meta('damage','Flat damage'),
@@ -16,6 +17,9 @@ export const statMeta=Object.freeze({
 const effectConcepts=new Map([
  ['Adds a filled red-heart container and restores red-heart health.',['redHeart']],
  ['Homing tears.',['homing']],
+ ['Homing tears',['homing']],
+ ['On use, grants one Soul Heart.',['soulHeart']],
+ ['Restores one red heart to the user, or two if the user is Tainted Magdalene.',['redHeart']],
  ['Homing tears with a damaging aura that scales with tear size.',['homing']],
  ['Charged piercing, spectral beam replaces tears.',['activeCharge','piercing','spectral']],
  ['A second copy increases beam width and damage; further copies add flat damage.',['damage']],
@@ -47,7 +51,7 @@ export function project(d,{layout='auto',interactions=null,presentation=null,ico
    return {id:r.id,name,type:r.entity?.type??null,subtype:r.entity?.subtype??null,status:r.status,
     quality:r.facts?.quality??null,quote:r.facts?.quote??null,stats:r.facts?.stats??{},effects:r.facts?.effects??[],
     effectConcepts:(r.facts?.effects??[]).map(effect=>effectConcepts.get(effect)??[]),
-    pools:r.facts?.pools??[],sources,sprite,assets,...(r.charge?{charge:r.charge}:{}),notes:r.notes??[],related:r.related??[],wikiUrl,
+    pools:r.facts?.pools??[],poolIcons:poolIconsFor(r.facts?.pools??[]),sources,sprite,assets,...(r.editionReference?{editionReference:r.editionReference}:{}),...(r.charge?{charge:r.charge}:{}),notes:r.notes??[],related:r.related??[],wikiUrl,
     wikiSearchUrl:r.entity&&!wikiUrl?wikiOrigin+'/wiki/Special:Search?search='+encodeURIComponent(name):null};
   }),
  };

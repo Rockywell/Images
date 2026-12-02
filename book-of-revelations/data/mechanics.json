@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-01-seed.1",
+  "revision": "2026-12-02-native.1",
   "entities": {
     "collectible:182": {
       "repentance": {
@@ -162,6 +162,96 @@
           "https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone"
         ],
         "verifiedOn": "2026-12-01"
+      }
+    },
+    "collectible:78": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "quote": "Reusable soul protection",
+        "effects": [
+          "On use, grants one Soul Heart.",
+          "Can replace an eligible floor boss with a Harbinger. It does not override fixed bosses or the alternate route's bosses.",
+          "While held, adds 17.5 percentage points to the Devil/Angel Room chance."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c78",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Book_of_Revelations"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "quote": "Reusable soul protection",
+        "effects": [
+          "On use, grants one Soul Heart.",
+          "Can replace an eligible floor boss with a Harbinger. It does not override fixed bosses or the alternate route's bosses.",
+          "While held, adds 17.5 percentage points to the Devil/Angel Room chance."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c78",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Book_of_Revelations"
+        ],
+        "verifiedOn": "2026-12-02"
+      }
+    },
+    "collectible:105": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "quote": "Reroll your destiny",
+        "effects": [
+          "Rerolls the room's item pedestals into other items from the relevant pool."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c105",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/The_D6"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "quote": "Reroll your destiny",
+        "effects": [
+          "Rerolls the room's item pedestals into other items from the relevant pool."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c105",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/The_D6"
+        ],
+        "verifiedOn": "2026-12-02"
+      }
+    },
+    "collectible:45": {
+      "repentance": {
+        "edition": "repentance",
+        "patch": null,
+        "quote": "Reusable regeneration",
+        "effects": [
+          "Restores one red heart to the user, or two if the user is Tainted Magdalene.",
+          "Other co-op players recover half a red heart."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac_repentance/c45",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Yum_Heart"
+        ],
+        "verifiedOn": "2026-12-02"
+      },
+      "repentance-plus": {
+        "edition": "repentance-plus",
+        "patch": null,
+        "quote": "Reusable regeneration",
+        "effects": [
+          "Restores one red heart to the user, or two if the user is Tainted Magdalene.",
+          "Other co-op players recover half a red heart."
+        ],
+        "sources": [
+          "https://isaacguru.com/wiki/isaac/c45",
+          "https://bindingofisaacrebirth.wiki.gg/wiki/Yum_Heart"
+        ],
+        "verifiedOn": "2026-12-02"
       }
     }
   },

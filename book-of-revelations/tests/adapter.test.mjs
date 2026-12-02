@@ -17,7 +17,7 @@ test('typed entity list',()=>assert.equal(call('list_entities',{type:'mechanic',
 test('exact pinned URL',()=>assert.equal(call('get_assets',{ids:[ids[0]]}).results[0].assets[0].url,base+'Isaac/Items/Passive/Sacred%20Heart.png'));
 test('unsafe base and spoofed paths rejected',()=>{assert.throws(()=>resolveAsset({...c,assetBase:'https://wrong.example/'},assets[0]));assert.throws(()=>resolveAsset(c,{...assets[0],encodedPath:'Isaac/%2e%2e/evil.png'}));assert.throws(()=>resolveAsset(c,{...assets[0],encodedPath:'Isaac/Other.png'}))});
 test('animation-capable asset preserved',()=>assert.equal(call('get_assets',{ids:['pickup:heart']}).results[0].assets[0].motion,'animation-capable'));
-test('exact edition and patch uncertainty',()=>{const a=call('get_entities',{ids:[ids[0]],edition,patch:'unknown'});assert.equal(a.results[0].status,'edition-only');assert.equal(a.results[0].facts.stats.damageMultiplier,2.3)});
+test('exact edition and patch uncertainty',()=>{const a=call('get_entities',{ids:[ids[0]],edition,patch:'unknown'});assert.equal(a.results[0].status,'edition-only');assert.equal(a.results[0].facts,null)});
 test('unknown facts are not invented',()=>{const a=call('get_entities',{ids:['character:isaac','absent'],edition});assert.equal(a.results[0].status,'indexed-only');assert.equal(a.results[1].status,'not-found')});
 test('unlock only in explicit tool',()=>{assert.equal(call('get_entities',{ids:[ids[1]],edition}).results[0].facts.unlock,undefined);assert.equal(call('get_unlocks',{ids:[ids[1]],edition}).results[0].status,'verified')});
 test('unknown synergy distinguished from conflict',()=>assert.equal(call('get_interactions',{ids:ids.slice(0,2),edition}).status,'not-documented'));

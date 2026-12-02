@@ -1,6 +1,6 @@
 # Book of Revelations MCP renderer
 
-The adapter serves the same generated catalog and knowledge as the private plugin. It registers six read-only data tools and two render tools. Only `render_entities` and `render_assets` attach the UI resource. Sprites and animations load directly from the revision-pinned CDN. Relationship navigation follows only documented, same-edition interactions; the bundled mechanics remain a three-item seed. There is no storage or persistent run tracking.
+The adapter serves the same generated catalog and knowledge as the private plugin. It registers six read-only data tools and two render tools. Only `render_entities` and `render_assets` attach the UI resource. Sprites and animations load directly from the revision-pinned CDN. Relationship navigation follows only documented, same-edition interactions; the Knowledge Engine combines curated records with pinned in-game descriptions and edition-specific metadata. There is no storage or persistent run tracking.
 
 ## Verification and deployment
 
@@ -14,7 +14,7 @@ The adapter serves the same generated catalog and knowledge as the private plugi
 
 Read the current private release manifests before preparing an overlay. Run:
 ```sh
-npm run pack:plugin -- --out dist/plugin --baseline /private/path/plugin.json --legacy /private/path/codex-plugin.json --apps /private/path/app.json --version 0.48.3
+npm run pack:plugin -- --out dist/plugin --baseline /private/path/plugin.json --legacy /private/path/codex-plugin.json --apps /private/path/app.json --version 0.48.4
 (cd dist/plugin && zip -qr ../book-of-revelations-update.zip .)
 ```
 The installed icon is retained from the existing private release. Verify its identity, audience, icon paths and starter prompts. Remove exact obsolete paths only after comparing the current installed inventory to the candidate; leave backend, build scripts and test files out of the package. For the hosted private plugin, preserve the exact already-registered Isaac MCP app mapping in both manifests and do not reintroduce standalone MCP configuration into the private release. The standalone portable package is separate. Refresh the registered Isaac MCP connection after the same Worker is promoted and test in a fresh Work chat.
