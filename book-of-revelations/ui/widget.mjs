@@ -1,11 +1,17 @@
 import {App} from '@modelcontextprotocol/ext-apps';
 import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
+import {fitPools} from './pool-fit.mjs';
 import {iconShapes} from './native-icons.mjs';
 import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons} from '../server/engines/pool-icons.mjs';
 
 const root=document.getElementById('app');
 const app=new App({name:'Book of Revelations',version:'1.0.0'});
 const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const poolLayouts=[];
+let poolOpen=null;
+const touchPools=globalThis.matchMedia?.('(hover: none), (pointer: coarse)');
+const poolObserver=typeof ResizeObserver==='function'?new ResizeObserver(refreshPoolLayouts):null;
+touchPools?.addEventListener?.('change',refreshPoolLayouts);
 const history=[],expandedPanels=new Map(),readControls=[],reads=new Map();
 const snapshotVersion=1,maxHistory=4,maxPanelEntries=128,maxSnapshotBytes=128*1024,maxReadCache=8,maxReadBytes=384*1024;
 let model=null,entryKey=null,connected=false,sequence=0,localChange=false,restored=false;
@@ -330,6 +336,61 @@ function effects(c,d,cfg,replaceProse=false){
  }
  return ul;
 }
+function closePoolTip(){
+ if(!poolOpen)return;
+ poolOpen.removeAttribute('data-pool-open');poolOpen=null;
+}
+globalThis.document?.addEventListener?.('click',event=>{if(poolOpen&&!poolOpen.contains(event.target))closePoolTip()});
+function togglePoolTip(item){
+ const isOpen=poolOpen===item;
+ closePoolTip();
+ if(!isOpen){
+  const anchor=item.getBoundingClientRect?.(),box=root.getBoundingClientRect?.();
+  if(anchor&&box&&anchor.left+170>box.right&&anchor.right-box.left>=100)item.setAttribute('data-pool-align','end');
+  else item.removeAttribute('data-pool-align');
+  poolOpen=item;item.setAttribute('data-pool-open','');
+ }
+}
+const cssNumber=v=>Number.parseFloat(v)||0;
+function refreshPoolLayouts(){
+ if(typeof globalThis.getComputedStyle!=='function')return;
+ for(const {section,list,head,art,label,picker} of poolLayouts){
+  const listStyle=getComputedStyle(list),gap=cssNumber(listStyle.columnGap);
+  const entries=[...list.children];
+  let iconRow=gap*Math.max(0,entries.length-1),namedRow=iconRow;
+  for(const entry of entries){
+   const icon=entry.querySelector('.pool-icon'),name=entry.querySelector('.pool-label,.pool-fallback');
+   const style=getComputedStyle(entry);
+   const iconWidth=icon?.getBoundingClientRect().width??0;
+   // scrollWidth measures the full nowrap text even in its clipped accessible form.
+   const words=name?.scrollWidth??0;
+   iconRow+=Math.max(cssNumber(style.minWidth),iconWidth||words);
+   namedRow+=Math.max(cssNumber(style.minWidth),iconWidth+words+(iconWidth&&words?cssNumber(style.columnGap):0));
+  }
+  const headStyle=head&&getComputedStyle(head);
+  const inset=cssNumber(listStyle.paddingLeft)+cssNumber(listStyle.paddingRight)+cssNumber(listStyle.borderLeftWidth)+cssNumber(listStyle.borderRightWidth);
+  iconRow+=inset;namedRow+=inset;
+  const widestRow=head?.clientWidth??section.clientWidth;
+  const width=cssNumber(list.style.width);
+  const layout=fitPools({
+   available:head?.clientWidth??0,art:art?.getBoundingClientRect().width??0,
+   title:label?cssNumber(headStyle.getPropertyValue('--title-reserve')):0,picker:picker?.getBoundingClientRect().width??0,
+   headGap:cssNumber(headStyle?.columnGap),iconRow:Math.ceil(Math.max(iconRow,width)),
+   namedRow:Math.ceil(namedRow),rowWidth:Math.min(widestRow,width||widestRow),touch:!!touchPools?.matches
+  });
+  head?.style.setProperty('--pool-row-width',Math.ceil(Math.max(iconRow,width))+'px');
+  head?.classList.toggle('pools-inline',layout.inline);
+  head?.classList.toggle('pool-picker-inline',layout.pickerInline);
+  section.classList.toggle('pool-names-fit',layout.names);
+ }
+}
+function observePoolLayouts(){
+ // Listen to overall width and changes to captions/charge/picker, not to label visibility itself.
+ for(const {head,section,art,picker} of poolLayouts){
+  for(const node of [head??section,art,picker].filter(Boolean))poolObserver?.observe(node);
+ }
+ refreshPoolLayouts();
+}
 function pools(c,cfg){
  if(!c.pools?.length)return null;
  const list=style(el('ul',undefined,'pool-list'),cfg.style);
@@ -357,13 +418,19 @@ function pools(c,cfg){
     frame.style.backgroundImage='url("'+poolAtlasUrl+'")';frame.style.backgroundPosition=(-picture.x)+'px '+(-picture.y)+'px';
     frame.style.transform='scale('+(size/16)+')';art.append(frame);
    }
-   else {art.alt='';art.src=sprite;art.addEventListener('error',()=>{art.remove();text.className='pool-fallback'},{once:true});}
+   else {art.alt='';art.src=sprite;art.addEventListener('error',()=>{art.remove();text.className='pool-fallback';item.removeAttribute('data-tooltip');refreshPoolLayouts()},{once:true});}
    item.tabIndex=0;item.setAttribute('data-tooltip',label);item.append(art,text);
+   item.addEventListener('click',()=>togglePoolTip(item));
+   item.addEventListener('keydown',event=>{
+    if(event.key==='Escape')closePoolTip();
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePoolTip(item)}
+   });
   }else item.append(el('span',label,'pool-fallback'));
   list.append(item);
  }
  const section=el('section',undefined,'pool-section');
  section.append(el('h4','Item pools','section-heading pool-heading'),list);
+ poolLayouts.push({section,list});
  return section;
 }
 function artGallery(c,cfg){
@@ -478,7 +545,9 @@ function standardCard(c,d,configs=new Map(),picker=null){
  for(const type of headerTypes.slice(1)){const x=draw(type);if(x)label.append(x)}
  if(label.children.length)head.append(label);
  if(picker)head.append(picker);
- const poolRow=draw('pools');if(poolRow)head.append(poolRow);
+ const poolRow=draw('pools');if(poolRow){
+  head.append(poolRow);Object.assign(poolLayouts.at(-1),{head,art,label:label.children.length?label:null,picker});
+ }
  if(head.children.length)item.append(head);
  const description=draw('description');
  const effectCfg=configs.get('effects');
@@ -541,7 +610,7 @@ function cardGrid(d,renderer,cls=''){
 }
 function render(d){
  if(!isRenderable(d))return;
- model=d;readControls.length=0;root.replaceChildren();root.removeAttribute('style');
+ model=d;readControls.length=0;poolLayouts.length=0;poolObserver?.disconnect();closePoolTip();root.replaceChildren();root.removeAttribute('style');
  const presentation=d.presentation;
  style(root,presentation?.style);
  const s=el('p','','muted');s.id='status';s.setAttribute('role','status');root.append(s);
@@ -557,7 +626,7 @@ function render(d){
   if(back)bar.append(back);
   if(!single&&editionCfg?.visible!==false)bar.append(editionControl(d,editionCfg));
   if(bar.children.length)root.append(bar);
-  const grid=cardGrid(d,c=>standardCard(c,d,configs,single&&editionCfg?.visible!==false?editionControl(d,editionCfg):null));if(grid)root.append(grid);
+  const grid=cardGrid(d,c=>standardCard(c,d,configs,single&&editionCfg?.visible!==false?editionControl(d,editionCfg):null));if(grid)root.append(grid);observePoolLayouts();
   const interactionCfg=configs.get('interactions'),rel=interactionCfg?.visible===false?null:interactions(d,interactionCfg);
   if(rel)root.append(rel);
   if(root.children.length===1)status('None of the selected components have data for this result.');
@@ -584,7 +653,7 @@ function render(d){
   if(cfg.type==='interactions')node=interactions(d,cfg);
   if(node)root.append(node);
  }
- flush();
+ flush();observePoolLayouts();
  if(root.children.length===1)status('None of the selected components have data for this result.');
 }
 async function exactRead(name,args){

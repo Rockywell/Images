@@ -8,6 +8,7 @@ import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor,groupPoolIcons} from '.
 const source=readFileSync(new URL('../ui/widget.mjs',import.meta.url),'utf8')
  .replace("import {App} from '@modelcontextprotocol/ext-apps';",'const App=globalThis.widgetFixture.App;')
  .replace("import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const {statMeta,effectLineKey,repeatsCardMetadata}=globalThis.widgetFixture;')
+ .replace("import {fitPools} from './pool-fit.mjs';",'const fitPools=()=>({});')
  .replace("import {iconShapes} from './native-icons.mjs';",'const {iconShapes}=globalThis.widgetFixture;')
  .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames,groupPoolIcons}=globalThis.widgetFixture;');
 const cdn='https://cdn.jsdelivr.net/gh/Rockywell/Images@'+('a'.repeat(40))+'/';
@@ -371,4 +372,19 @@ test('pool UI combines exact shared artwork and preserves all single-mode or dis
   assert.equal(cls(root,'pool-entry')[0].attrs['data-tooltip'],label);
   assert.equal(cls(root,'pool-icon')[0].attrs['data-pool-mode'],mode);
  }
+});
+
+test('a pool label opens on tap, toggles, and dismisses on Escape',async()=>{
+ const {root,receive}=await fixture();
+ const pools=['Shop'];
+ receive({...payload,cards:[{...item,pools,poolIcons:poolIconsFor(pools)}]});
+ const entry=cls(root,'pool-entry')[0];
+ entry.events.click();
+ assert.equal(entry.attrs['data-pool-open'],'');
+ entry.events.click();
+ assert.equal(entry.attrs['data-pool-open'],undefined);
+ entry.events.keydown({key:'Enter',preventDefault(){}});
+ assert.equal(entry.attrs['data-pool-open'],'');
+ entry.events.keydown({key:'Escape'});
+ assert.equal(entry.attrs['data-pool-open'],undefined);
 });
