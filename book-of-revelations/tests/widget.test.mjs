@@ -93,8 +93,8 @@ test('automatic keeps grouped defaults and routes original sprite clicks to the 
  assert.doesNotMatch(root.textContent,/Edition/);
  assert.match(root.textContent,/★{4}/);
  assert.equal(cls(root,'stat')[0].style['--category-color'],'#a61414');
- assert.match(cls(root,'stat-value')[0].textContent,/×2.3.*Beneficial/);
- assert.match(cls(root,'stat-value')[1].textContent,/-0.25.*Detrimental/);
+ assert.match(cls(root,'stat-value')[0].textContent,/×2.3/);
+ assert.match(cls(root,'stat-value')[1].textContent,/-0.25/);
  const link=cls(root,'art-link')[0];
  assert.equal(link.href,wiki);
  assert.equal(link.children[0].src,item.sprite.url);
@@ -266,7 +266,7 @@ test('plain stats group multiplier and flat damage under one original color HUD 
  assert.equal(shot.children[0].style.backgroundPosition,'-22px -22px');
  const values=cls(damage,'stat-value');
  assert.deepEqual(values.map(x=>x.children[1].textContent),['×2.3','+1']);
- assert.deepEqual(values.map(x=>x.attrs['data-tooltip']),['Damage multiplier · Beneficial change','Flat damage · Beneficial change']);
+ assert.deepEqual(values.map(x=>x.attrs['data-tooltip']),['Damage multiplier','Flat damage']);
  assert.ok(values.every(x=>x.tabIndex===0&&x.children[0].classes.has('sr-only')));
  assert.equal(cls(root,'pool-entry').length,3);
  assert.equal(cls(root,'head')[0].children.at(-1),cls(root,'pool-section')[0]);
@@ -405,4 +405,17 @@ test('coins, bombs, and keys use the real inventory counter HUD art, not pickups
  const icons=cls(root,'hud-icon');
  assert.deepEqual(icons.map(x=>x.style.backgroundPosition),['0px 0px','0px -22px','-22px 0px']);
  assert.ok(icons.every(x=>x.style.backgroundImage.includes('hudpickups.png')));
+});
+
+test('effects-only cards use the mechanics spacing and stat tooltips carry no value judgments',async()=>{
+ const {root,receive}=await fixture();
+ receive({...payload,cards:[{...item,stats:{}}]});
+ const panel=cls(root,'mechanics-panel')[0];
+ assert.deepEqual(panel.children.map(x=>x.tagName),['summary','ul']);
+ assert.match(readFileSync(new URL('../ui/widget.css',import.meta.url),'utf8'),/mechanics-panel\[open\]>summary\+\*\{margin-block-start:10px\}/);
+ receive(payload);
+ const values=cls(root,'stat-value');
+ assert.equal(values[0].attrs['data-tooltip'],'Damage multiplier');
+ assert.equal(values[1].attrs['data-tooltip'],'Shot speed');
+ assert.ok(values.every(x=>!/beneficial|detrimental/i.test(x.textContent)));
 });

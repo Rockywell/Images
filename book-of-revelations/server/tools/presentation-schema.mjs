@@ -19,7 +19,7 @@ export const presentation=z.strictObject({
  preserveDefaultOrder:z.boolean().optional().describe('Customized mode only: apply component overrides within the original grouped layout without reordering.'),
  components:z.array(component).max(24).optional().describe('Ordered list. Customized appends unlisted defaults; visible:false hides a component. Composable renders only this list.'),
  style:style.optional(),
- statColors:z.record(statKey,color).optional().describe('Overrides category colors by raw stat key or semantic icon concept. Does not change the beneficial/detrimental indicator.'),
+ statColors:z.record(statKey,color).optional().describe('Overrides category colors by raw stat key or semantic icon concept.'),
  title:z.string().trim().min(1).max(120).optional(),
 }).superRefine((p,ctx)=>{
  if(p.mode==='composable'&&!p.components?.some(s=>s.visible!==false)){

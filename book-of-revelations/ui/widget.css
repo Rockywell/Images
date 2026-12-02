@@ -69,6 +69,7 @@ a{color:inherit;text-decoration:underline}
 details{border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding-top:6px}
 summary{cursor:pointer;font-weight:600}
 details p,details .links,details[open]>summary+div{margin-top:5px}
+details.mechanics-panel[open]>summary+*{margin-block-start:10px}
 .media{--sprite-size:64px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;justify-content:var(--justify,flex-start)}
 .relationships,.related{border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding-top:6px}
 .section-heading{font-size:.93em;line-height:1.25;font-weight:650}

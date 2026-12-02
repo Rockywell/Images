@@ -203,13 +203,6 @@ function statValue(meta,n){
  if(meta?.format==='delta'&&rounded>0)return '+'+rounded;
  return String(rounded);
 }
-function statOutcome(meta,n){
- if(typeof n!=='number'||!Number.isFinite(n)||!['higher','lower'].includes(meta?.direction))return null;
- if(meta.format!=='delta'&&meta.format!=='multiplier')return null;
- const baseline=meta.format==='multiplier'?1:0;
- if(n===baseline)return null;
- return (meta.direction==='higher'?n>baseline:n<baseline)?'Beneficial change':'Detrimental change';
-}
 function iconNode(concept,iconOptions){
  if(iconOptions?.visible===false)return null;
  const heart=own(heartHudFrames,concept);
@@ -278,13 +271,12 @@ function stats(c,d,cfg){
   if(icon&&!after)row.append(icon);
   if(!cfg?.statistics&&group==='damage')items.sort((a,b)=>damageOrder.indexOf(a.key)-damageOrder.indexOf(b.key));
   for(const {key,meta,n} of items){
-   const label=meta?.label??key,outcome=statOutcome(meta,n),value=el('strong',undefined,'stat-value');
+   const label=meta?.label??key,value=el('strong',undefined,'stat-value');
    const override=color(own(colors,key));
    if(override)value.style.setProperty('--value-color',override);
    value.tabIndex=0;
-   value.setAttribute('data-tooltip',outcome?label+' · '+outcome:label);
+   value.setAttribute('data-tooltip',label);
    value.append(el('span',label+': ','sr-only'),el('span',statValue(meta,n)));
-   if(outcome)value.append(el('span',' ('+outcome+')','sr-only'));
    values.append(value);
   }
   row.append(values);if(icon&&after)row.append(icon);grid.append(row);
@@ -465,6 +457,7 @@ function sourceLinks(c,cfg){
 }
 function details(title,expanded,children,cfg,entityId,key){
  const group=style(el('details'),cfg?.style);
+ if(['mechanics','stats','effects'].includes(key))group.classList.add('mechanics-panel');
  const panelKey=entityId+':'+key;
  group.open=expandedPanels.get(panelKey)??cfg?.expanded??expanded;
  group.addEventListener('toggle',()=>{
