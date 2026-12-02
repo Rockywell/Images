@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { presentation, style } from './presentation-schema.mjs';
+import {iconDefinitions} from '../engines/semantic-icons.mjs';
+import {statMeta} from '../engines/presentation-engine.mjs';
 
 const id = z.string().min(1).max(512);
 const ids = z.array(id).min(1).max(32);
@@ -15,13 +17,19 @@ const cardCopyFields={
  id, description:z.string().trim().min(1).max(2400).optional().describe('Inline Markdown description: paragraphs, bullet lists, bold and italic.'),
  descriptionMode:z.enum(['append','replace']).optional().describe('Append by default; replace hides the bundled prose effects, not numeric stats. A supplied description fills an otherwise empty summary.'),
  synergies:z.string().trim().min(1).max(2400).optional().describe('Inline Markdown synergies specific to this item and edition. Does not replace canonical interaction data.'),
+ statOverrides:z.partialRecord(z.enum(Object.keys(statMeta)),z.number().min(-1000000).max(1000000)).optional()
+  .describe('Verified numerical display values by known stat key, e.g. flatDamage or shotSpeed. Adds missing stats or explicitly replaces supplied keys without editing the catalog.'),
+ effectLines:z.array(z.strictObject({
+  text:z.string().trim().min(1).max(400),
+  icon:z.enum(['effect',...Object.keys(iconDefinitions)]).optional().describe('Existing concept icon. Omit for the default sparkle.'),
+ })).min(1).max(8).optional().describe('Verified additional rows inside Stats and Effects using the existing icon set.'),
  synergyIds:z.array(id).min(1).max(8).optional().describe('Canonical IDs of researched synergy targets; clickable buttons open those items in the widget.'),
 };
-const cardCopyEntry=z.strictObject(cardCopyFields).refine(entry=>(entry.description||entry.synergies||entry.synergyIds)&&(!entry.descriptionMode||entry.description),{message:'Provide description, synergies, or synergyIds; descriptionMode requires a description.'})
+const cardCopyEntry=z.strictObject(cardCopyFields).refine(entry=>(entry.description||entry.synergies||entry.synergyIds||entry.effectLines||Object.keys(entry.statOverrides??{}).length)&&(!entry.descriptionMode||entry.description),{message:'Provide at least one display override; descriptionMode requires a description.'})
  .refine(entry=>!entry.synergyIds||(new Set(entry.synergyIds).size===entry.synergyIds.length&&!entry.synergyIds.includes(entry.id)),{message:'Synergy IDs must be unique and cannot include the item itself.'});
 const cardCopyList=z.array(cardCopyEntry).min(1).max(16).superRefine((entries,ctx)=>{
  if(new Set(entries.map(x=>x.id)).size!==entries.length)ctx.addIssue({code:'custom',message:'Only one cardCopy entry per ID.'});
- if(entries.reduce((sum,x)=>sum+(x.description?.length??0)+(x.synergies?.length??0),0)>8000)ctx.addIssue({code:'custom',message:'Inline copy must total at most 8000 characters.'});
+ if(entries.reduce((sum,x)=>sum+(x.description?.length??0)+(x.synergies?.length??0)+(x.effectLines??[]).reduce((n,row)=>n+row.text.length,0),0)>8000)ctx.addIssue({code:'custom',message:'Inline copy must total at most 8000 characters.'});
 });
 const cardCopyScope=z.object({edition,patch:patch.nullable(),entries:z.array(z.object({...cardCopyFields,synergyLinks:z.array(z.object({id,name:z.string()})).optional()})).min(1).max(16)});
 export const inputSchemas = {

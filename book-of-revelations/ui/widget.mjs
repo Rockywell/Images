@@ -15,7 +15,7 @@ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undef
 const globals=new Set(['title','edition','interactions']);
 const headerTypes=['sprite','heading','quote','quality','entity-type'];
 const detailTypes=['sources','alternate-art'];
-const defaultTypes=[...headerTypes,'description','stats','effects','pools','synergies','notes','details','related'];
+const defaultTypes=[...headerTypes,'description','stats','effects','pools','synergies','notes','related'];
 const wikiHosts=new Set(['bindingofisaacrebirth.wiki.gg']);
 const sourceHosts=new Set([...wikiHosts,'isaacguru.com']);
 const isGameData=u=>u.hostname==='raw.githubusercontent.com'&&/^\/Derugon\/TBoIR-resources\/[0-9a-f]{40}\/[A-Za-z0-9.\/-]+\/(?:info_display|items_metadata|itempools)\.xml$/.test(u.pathname)&&!u.search&&!u.hash;
@@ -235,15 +235,22 @@ function hudIcon(concept,options){
 const statOrder=['damage','tears','shotSpeed','range','speed','luck','health','redHeart','soulHeart','blackHeart'];
 const damageOrder=['damageMultiplier','flatDamage','damage'];
 function statGroup(key,meta){return ['auraDamagePerTick','auraTicksPerSecond','beamDamageTicks','beamDurationSecondsApprox'].includes(key)?key:meta?.concept??key}
+function visibleStats(c,d){
+ const values={...c.stats};
+ for(const [key,value] of Object.entries(scopedCopy(d,c)?.statOverrides??{})){
+  if(Object.hasOwn(statMeta,key)&&typeof value==='number'&&Number.isFinite(value))values[key]=value;
+ }
+ return values;
+}
 function stats(c,d,cfg){
  const grid=style(el('div',undefined,'stats'),cfg?.style);
- const keys=cfg?.statistics??Object.keys(c.stats??{});
+ const values=visibleStats(c,d),keys=cfg?.statistics??Object.keys(values);
  const colors=d.presentation?.statColors,rows=new Map();
  for(const key of new Set(keys)){
-  if(!Object.hasOwn(c.stats??{},key))continue;
+  if(!Object.hasOwn(values,key))continue;
   const meta=own(d.statMeta,key)??own(statMeta,key),group=statGroup(key,meta);
   if(!rows.has(group))rows.set(group,[]);
-  rows.get(group).push({key,meta,n:c.stats[key]});
+  rows.get(group).push({key,meta,n:values[key]});
  }
  const order=group=>statOrder.includes(group)?statOrder.indexOf(group):statOrder.length;
  const groups=[...rows];
@@ -307,8 +314,11 @@ function effects(c,d,cfg,showFallback,replaceProse=false){
   const concepts=c.effectConcepts?.[i]??own(c.effectConcepts,text)??[];
   return {text,icon:(Array.isArray(concepts)?concepts:[concepts])[0]};
  });
+ for(const line of scopedCopy(d,c)?.effectLines??[]){
+  if(typeof line?.text==='string'&&!stored.some(x=>x.text===line.text))stored.push(line);
+ }
  if(!stored.length){
-  if(!showFallback||Object.keys(c.stats??{}).length||!['indexed-only','edition-only','not-found'].includes(c.status))return null;
+  if(!showFallback||Object.keys(visibleStats(c,d)).length||!['indexed-only','edition-only','not-found'].includes(c.status))return null;
   const notice=style(el('div',undefined,'effects-empty muted'),cfg?.style);
   notice.append(el('p',c.status==='not-found'?'No matching catalog item.':'No verified effect summary for this edition in the plugin.'));
   const url=safeUrl(c.editionReference,u=>sourceHosts.has(u.hostname))??wikiUrl(c.wikiSearchUrl);
@@ -414,7 +424,7 @@ function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
   }
   case 'description':{
    const copy=scopedCopy(d,c);
-   const supplements=copy?.descriptionMode!=='replace'&&(c.effects?.length||Object.keys(c.stats??{}).length);
+   const supplements=copy?.descriptionMode!=='replace'&&(c.effects?.length||Object.keys(visibleStats(c,d)).length);
    return copySection(supplements?'Additional info':'Description',copy?.description,cfg);
   }
   case 'synergies':{
@@ -474,7 +484,10 @@ function standardCard(c,d,configs=new Map(),picker=null){
  const mechanics=details('Stats and effects',true,[draw('stats'),effectRows],{expanded:configs.get('stats')?.expanded??configs.get('effects')?.expanded},c.id,'mechanics');
  if(mechanics)item.append(mechanics);
  if(description)item.append(description);
- for(const type of ['notes','details','synergies','related']){const x=draw(type);if(x)item.append(x)}
+ for(const type of ['notes','details','synergies','related']){
+  if(type==='details'&&!configs.has('details')&&configs.get('sources')?.visible!==true&&configs.get('alternate-art')?.visible!==true)continue;
+  const x=draw(type);if(x)item.append(x)
+ }
  return item.children.length?item:null;
 }
 function orderedCard(c,d,configs,embedded,bespoke,picker){

@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {statMeta} from '../server/engines/presentation-engine.mjs';
 import {iconShapes} from '../ui/native-icons.mjs';
 import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor} from '../server/engines/pool-icons.mjs';
 
 const source=readFileSync(new URL('../ui/widget.mjs',import.meta.url),'utf8')
  .replace("import {App} from '@modelcontextprotocol/ext-apps';",'const App=globalThis.widgetFixture.App;')
- .replace("import {project,statMeta} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const statMeta={};')
+ .replace("import {project,statMeta} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const statMeta=globalThis.widgetFixture.statMeta;')
  .replace("import {iconShapes} from './native-icons.mjs';",'const {iconShapes}=globalThis.widgetFixture;')
  .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames}=globalThis.widgetFixture;');
 const cdn='https://cdn.jsdelivr.net/gh/Rockywell/Images@'+('a'.repeat(40))+'/';
@@ -49,7 +50,7 @@ async function fixture({motion=false,state=null,stateInitialized=true,toolOutput
  const media={matches:motion,addEventListener(name,cb){this.onchange=cb}};
  globalThis.matchMedia=()=>media;
  let app;
- globalThis.widgetFixture={iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,
+ globalThis.widgetFixture={statMeta,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,
   App:class {
    constructor(){app=this;this.opened=[];this.calls=[]}
    connect(){if(!defer)start();return whenConnect}
@@ -82,8 +83,8 @@ test('automatic keeps grouped defaults and routes original sprite clicks to the 
  const {root,app,receive}=await fixture();receive(payload);
  assert.equal(cls(root,'head')[0].children[1].children.map(x=>x.tagName).join(','),'h3,p,p,p');
  assert.equal(root.find(x=>x.tagName==='details')[0].open,true);
- assert.equal(root.find(x=>x.tagName==='details')[1].open,false);
- assert.equal(root.find(x=>x.tagName==='summary')[1].textContent,'Sources');
+ assert.equal(root.find(x=>x.tagName==='details').length,1);
+ assert.doesNotMatch(root.textContent,/Sources/);
  assert.match(root.textContent,/Collectible · Passive/);
  assert.equal(cls(root,'bar').length,0);
  assert.equal(cls(root,'head')[0].querySelector('select'),root.querySelector('select'));
@@ -157,7 +158,8 @@ test('untrusted sprite links are not emitted and model map keys do not resolve p
 });
 
 test('snapshot paints before initialize and ignores replay without resetting edition or detail toggles',async()=>{
- const cold=await fixture({toolOutput:payload,defer:true});
+ const payloadWithSources={...payload,presentation:{mode:'customized',preserveDefaultOrder:true,components:[{type:'details',visible:true}]}};
+ const cold=await fixture({toolOutput:payloadWithSources,defer:true});
  assert.match(cold.root.textContent,/Sacred Heart/);
  assert.equal(cold.root.querySelector('select').disabled,true);
  assert.deepEqual(cold.app.calls,[]);
@@ -168,17 +170,17 @@ test('snapshot paints before initialize and ignores replay without resetting edi
  assert.equal(cold.host.widgetState.privateContent.isaacPresentation.panels[0][1],true);
  original.value='repentance';await original.onchange();
  const state=cold.host.widgetState;assert.equal(state.privateContent.isaacPresentation.model.edition,'repentance');
- const saved=await fixture({state,toolOutput:payload,defer:true});
+ const saved=await fixture({state,toolOutput:payloadWithSources,defer:true});
  assert.match(saved.root.textContent,/Sacred Heart/);
  assert.equal(saved.root.find(x=>x.tagName==='option').find(x=>x.selected)?.value,'repentance');
  assert.equal(saved.root.find(x=>x.tagName==='details')[1].open,true);
- saved.receive(Object.fromEntries(Object.entries(payload).reverse()));
+ saved.receive(Object.fromEntries(Object.entries(payloadWithSources).reverse()));
  assert.equal(saved.root.find(x=>x.tagName==='option').find(x=>x.selected)?.value,'repentance');
- saved.hostEvent(payload);
+ saved.hostEvent(payloadWithSources);
  assert.equal(saved.root.find(x=>x.tagName==='details')[1].open,true);
  assert.deepEqual(saved.app.calls,[]);
  await saved.finish();
- saved.receive({...payload,cards:[{...item,name:'A fresh result'}]});
+ saved.receive({...payloadWithSources,cards:[{...item,name:'A fresh result'}]});
  assert.match(saved.root.textContent,/A fresh result/);
  assert.equal(saved.root.find(x=>x.tagName==='details')[1].open,false);
 });
@@ -322,4 +324,19 @@ test('model supplied synergy buttons open canonical items and Back restores the 
  root.find(n=>n.tagName==='button'&&n.textContent==='Back')[0].onclick();
  assert.match(root.textContent,/Sacred Heart/);
  assert.match(root.textContent,/A researched example/);
+});
+
+test('sparse cards show added stats and icon-bearing effects in the regular panel without Sources by default',async()=>{
+ const {root,receive}=await fixture(),sparse={...item,stats:{},effects:[],status:'indexed-only'};
+ const cardCopy={edition:payload.edition,patch:null,entries:[{id:item.id,statOverrides:{keys:1},effectLines:[{text:'Charges the active item.'}]}]};
+ const data={...payload,cards:[sparse],cardCopy};
+ receive(data);
+ const mechanics=root.querySelector('details');
+ assert.match(mechanics.textContent,/Stats and effects/);
+ assert.match(mechanics.textContent,/Keys: \+1/);
+ assert.match(mechanics.textContent,/Charges the active item/);
+ assert.equal(cls(mechanics,'effect')[0].children[0].children.length,4);
+ assert.doesNotMatch(root.textContent,/Sources|No verified effect summary/);
+ receive({...data,presentation:{mode:'customized',preserveDefaultOrder:true,components:[{type:'details',visible:true}]}});
+ assert.ok(root.find(x=>x.tagName==='summary'&&x.textContent==='Sources').length);
 });

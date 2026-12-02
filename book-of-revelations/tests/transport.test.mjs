@@ -84,13 +84,14 @@ test('production contract exposes inline copy and keeps old cached resource path
  const tool=(await rpc('tools/list',{})).tools.find(x=>x.name==='render_entities');
  assert.ok(tool.inputSchema.properties.cardCopy);
  const result=await rpc('tools/call',{name:'render_entities',arguments:{...args,cardCopy:[
-  {id:heart,description:'**A demo note.**',synergyIds:['collectible:118']}
+  {id:heart,description:'**A demo note.**',statOverrides:{keys:1},effectLines:[{text:'Demo effect',icon:'effect'}],synergyIds:['collectible:118']}
  ]}});
  assert.ok(!result.isError,JSON.stringify(result.content));
  assert.equal(result.structuredContent.cardCopy.entries[0].synergyLinks[0].name,'Brimstone');
+ assert.equal(result.structuredContent.cardCopy.entries[0].statOverrides.keys,1);
  const newResource=(await rpc('resources/read',{uri:RESOURCE_URI})).contents[0];
  assert.equal(newResource._meta.ui.prefersBorder,false);
  assert.match(newResource.text,/picker-caret/);
- const old='ui://book-of-revelations/entities-v4.html';
+ const old='ui://book-of-revelations/entities-v5.html';
  assert.equal((await rpc('resources/read',{uri:old})).contents[0].uri,old);
 });
