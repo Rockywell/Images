@@ -361,7 +361,14 @@ test('pool UI combines exact shared artwork and preserves all single-mode or dis
   'Custom A · Custom B','No Art A','No Art B']);
  assert.deepEqual(entries.filter(e=>e.tabIndex===0).map(e=>e.textContent),
   ['Devil Room + Greed','Angel Room','Curse Room + Greed','Greed Shop','Treasure Room','Greed Treasure Room','Custom A · Custom B']);
+ assert.deepEqual(cls(root,'pool-icon').map(e=>e.attrs['data-pool-mode']),
+  ['both','normal','both','greed','normal','greed','normal']);
  receive({...payload,cards:[{...item,pools:labels,poolIcons:poolIconsFor(labels)}],
   presentation:{mode:'composable',components:[{type:'pools',icons:{visible:false}}]}});
  assert.deepEqual(cls(root,'pool-entry').map(e=>e.textContent),labels);
+ for(const [label,mode] of [['Greed Devil Room','greed'],['Devil Room','normal']]){
+  receive({...payload,cards:[{...item,pools:[label],poolIcons:poolIconsFor([label])}]});
+  assert.equal(cls(root,'pool-entry')[0].attrs['data-tooltip'],label);
+  assert.equal(cls(root,'pool-icon')[0].attrs['data-pool-mode'],mode);
+ }
 });

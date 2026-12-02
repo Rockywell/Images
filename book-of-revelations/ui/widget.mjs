@@ -343,13 +343,14 @@ function pools(c,cfg){
   const sprite=cdnUrl(asset);
   return sprite?{key:sprite,sprite}:null;
  };
- for(const {label,picture} of groupPoolIcons(c.pools,artworkFor)){
+ for(const {label,mode,picture} of groupPoolIcons(c.pools,artworkFor)){
   const item=el('li',undefined,'pool-entry');
   const size=clamp(cfg.icons?.size,10,40)??32;
   if(picture){
    const {atlas,sprite}=picture;
    const art=el(atlas?'span':'img',undefined,atlas?'pool-icon':'pool-icon pool-sprite'),text=el('span',label,'pool-label');
    art.setAttribute('aria-hidden','true');
+   art.setAttribute('data-pool-mode',mode);
    item.style.setProperty('--pool-size',size+'px');
    if(atlas){
     const frame=el('span',undefined,'pool-atlas-frame');

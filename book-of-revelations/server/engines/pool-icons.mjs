@@ -49,6 +49,8 @@ export function groupPoolIcons(labels,pictureFor){
     formatted.push(regular+' + Greed');used.add(regular);used.add('Greed '+regular);
    }else formatted.push(name);
   }
-  return {label:formatted.join(' · '),picture};
+  const greed=labels.filter(name=>name.startsWith('Greed ')).length;
+  const mode=greed===0?'normal':greed===labels.length?'greed':'both';
+  return {label:formatted.join(' · '),mode,picture};
  });
 }
