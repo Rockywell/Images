@@ -96,3 +96,16 @@ test('render-only copy validates canonical targets and does not mutate underlyin
  assert.throws(()=>run('render_entities',{cardCopy:[{id:ids[0],synergyIds:['bad-id']}]}),/Invalid synergy ID/);
  assert.throws(()=>run('render_entities',{cardCopy:[{id:ids[0],synergyIds:[ids[0]]}]}),/Invalid presentation arguments/);
 });
+
+test('quality cannot be authored as a stat or effect badge; redundant effects are discarded',()=>{
+ const copy=entry=>run('render_entities',{cardCopy:[{id:ids[0],...entry}]});
+ assert.throws(()=>copy({statOverrides:{quality:4}}),/Invalid presentation arguments/);
+ assert.throws(()=>copy({effectLines:[{text:'Quality 4',icon:'quality'}]}),/Invalid presentation arguments/);
+ const effects=copy({statOverrides:{flatDamage:1},effectLines:[
+  {text:'Quality: ★★★★'},{text:'This item is quality 4.'},{text:'HOMING TEARS!'},
+  {text:'Rolls a quality 4 item when activated.'},{text:'Rolls a quality 4 item when activated!'}
+ ]}).cardCopy.entries[0];
+ assert.equal(effects.statOverrides,undefined);
+ assert.deepEqual(effects.effectLines,[{text:'Rolls a quality 4 item when activated.'}]);
+ assert.equal(copy({effectLines:[{text:'Tier 4'}]}).cardCopy,undefined);
+});

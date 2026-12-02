@@ -95,3 +95,11 @@ test('production contract exposes inline copy and keeps old cached resource path
  const old='ui://book-of-revelations/entities-v5.html';
  assert.equal((await rpc('resources/read',{uri:old})).contents[0].uri,old);
 });
+
+test('lookup tells the model when a card has no gameplay rows and needs research',async()=>{
+ const data=await rpc('tools/call',{name:'get_entities',arguments:{edition:'repentance-plus',ids:[heart,'pickup:indexed:Pickups%2FKeys%2FCharged%20Key']}});
+ assert.deepEqual(data.structuredContent.results[0].cardMechanics,{hasStats:true,hasEffects:true});
+ const gap=data.structuredContent.results[1].cardMechanics;
+ assert.equal(gap.hasStats,false);assert.equal(gap.hasEffects,false);
+ assert.match(gap.instruction,/Research the requested edition.*cardCopy/);
+});

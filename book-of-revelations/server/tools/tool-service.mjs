@@ -1,6 +1,7 @@
 import {researchGap} from '../engines/research-policy.mjs';
 import {search,list,getAssets,get,interactions,unlocks,project} from '../engines/engine.mjs';
 import {getSemanticIcons} from '../engines/asset-engine.mjs';
+import {effectLineKey,repeatsCardMetadata} from '../engines/presentation-engine.mjs';
 import {inputSchemas} from './schemas.mjs';
 export function executeTool(c,k,name,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Expected arguments object');
@@ -9,7 +10,15 @@ export function executeTool(c,k,name,p={}){
  case 'list_entities': return {datasetRevision:c.sourceRevision,...list(c,p)};
  case 'get_entities': {
   const data=get(c,k,p.ids,{edition:p.edition,patch:p.patch});
-  if(data.results.some(r=>r.status!=='verified-mechanics'||r.facts?.summaryScope==='in-game-summary')) data.research=researchGap(p.edition,'Some results have only game metadata or a short in-game summary, or are not verified for this patch.');
+  for(const row of data.results){
+   if(row.status==='not-found')continue;
+   const hasStats=Object.entries(row.facts?.stats??{}).some(([key,value])=>key!=='quality'&&value!=null);
+   const hasEffects=Boolean(row.facts?.effects?.length);
+   row.cardMechanics={hasStats,hasEffects,...(!hasStats&&!hasEffects?{
+    instruction:'The card has no gameplay rows. Research the requested edition before rendering. If verified, add relevant gameplay stats and effects using cardCopy; otherwise omit them. The empty panel will not display.',
+   }:{})};
+  }
+  if(data.results.some(r=>r.status!=='verified-mechanics'||r.facts?.summaryScope==='in-game-summary'||r.cardMechanics?.instruction)) data.research=researchGap(p.edition,'Some results have only game metadata or a short in-game summary, or are not verified for this patch.');
   return data;
  }
  case 'get_assets': return getAssets(c,p.ids);
@@ -29,9 +38,21 @@ export function executeTool(c,k,name,p={}){
   const synergyIds=new Set(p.cardCopy?.flatMap(entry=>entry.synergyIds??[])??[]);
   const synergyTargets=new Map(synergyIds.size?c.entities.filter(e=>synergyIds.has(e.id)).map(e=>[e.id,e.name]):[]);
   if(synergyTargets.size!==synergyIds.size)throw Error('Invalid synergy ID: use a canonical entity ID from search_entities');
-  const entries=p.cardCopy?.map(entry=>entry.synergyIds?{...entry,synergyLinks:entry.synergyIds.map(id=>({id,name:synergyTargets.get(id)}))}:entry);
+  const entries=p.cardCopy?.flatMap(({statOverrides,effectLines,...entry})=>{
+   const facts=data.results.find(r=>r.id===entry.id)?.facts;
+   const newStats=Object.fromEntries(Object.entries(statOverrides??{}).filter(([key,value])=>facts?.stats?.[key]!==value));
+   const seen=new Set((entry.descriptionMode==='replace'?[]:facts?.effects??[]).map(effectLineKey));
+   const newEffects=effectLines?.filter(({text})=>{
+    const key=effectLineKey(text);
+    if(!key||repeatsCardMetadata(text)||seen.has(key))return false;
+    seen.add(key);return true;
+   });
+   if(!(entry.description||entry.synergies||entry.synergyIds||Object.keys(newStats).length||newEffects?.length))return [];
+   return [{...entry,...(Object.keys(newStats).length?{statOverrides:newStats}:{}),...(newEffects?.length?{effectLines:newEffects}:{}),
+    ...(entry.synergyIds?{synergyLinks:entry.synergyIds.map(id=>({id,name:synergyTargets.get(id)}))}:{})}];
+  });
   return project(data,{layout:p.layout,presentation:p.presentation??null,icons:getSemanticIcons(c),
-   cardCopy:entries?{edition:data.edition,patch:data.patch??null,entries}:null,
+   cardCopy:entries?.length?{edition:data.edition,patch:data.patch??null,entries}:null,
    interactions:p.includeInteractions&&p.ids.length>=2&&p.ids.length<=16?interactions(k,p.ids,p.edition):null});
  }
  case 'render_assets': {

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {statMeta} from '../server/engines/presentation-engine.mjs';
+import {statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
 import {iconShapes} from '../ui/native-icons.mjs';
 import {poolAtlasUrl,hudAtlasUrls,hudFrames,poolIconsFor} from '../server/engines/pool-icons.mjs';
 
 const source=readFileSync(new URL('../ui/widget.mjs',import.meta.url),'utf8')
  .replace("import {App} from '@modelcontextprotocol/ext-apps';",'const App=globalThis.widgetFixture.App;')
- .replace("import {project,statMeta} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const statMeta=globalThis.widgetFixture.statMeta;')
+ .replace("import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';",'const project=globalThis.widgetFixture.project;const {statMeta,effectLineKey,repeatsCardMetadata}=globalThis.widgetFixture;')
  .replace("import {iconShapes} from './native-icons.mjs';",'const {iconShapes}=globalThis.widgetFixture;')
  .replace("import {poolAtlasUrl,hudAtlasUrls,hudFrames} from '../server/engines/pool-icons.mjs';",'const {poolAtlasUrl,hudAtlasUrls,hudFrames}=globalThis.widgetFixture;');
 const cdn='https://cdn.jsdelivr.net/gh/Rockywell/Images@'+('a'.repeat(40))+'/';
@@ -50,7 +50,7 @@ async function fixture({motion=false,state=null,stateInitialized=true,toolOutput
  const media={matches:motion,addEventListener(name,cb){this.onchange=cb}};
  globalThis.matchMedia=()=>media;
  let app;
- globalThis.widgetFixture={statMeta,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,
+ globalThis.widgetFixture={statMeta,effectLineKey,repeatsCardMetadata,iconShapes,poolAtlasUrl,hudAtlasUrls,hudFrames,
   App:class {
    constructor(){app=this;this.opened=[];this.calls=[]}
    connect(){if(!defer)start();return whenConnect}
@@ -339,4 +339,12 @@ test('sparse cards show added stats and icon-bearing effects in the regular pane
  assert.doesNotMatch(root.textContent,/Sources|No verified effect summary/);
  receive({...data,presentation:{mode:'customized',preserveDefaultOrder:true,components:[{type:'details',visible:true}]}});
  assert.ok(root.find(x=>x.tagName==='summary'&&x.textContent==='Sources').length);
+});
+
+test('a card without gameplay rows never shows an empty mechanics dropdown',async()=>{
+ const {root,receive}=await fixture();
+ receive({...payload,cards:[{...item,stats:{quality:4},effects:[],status:'indexed-only'}]});
+ assert.equal(root.querySelector('details'),null);
+ assert.match(root.textContent,/★★★★/);
+ assert.doesNotMatch(root.textContent,/Stats and effects|No verified effect summary/);
 });

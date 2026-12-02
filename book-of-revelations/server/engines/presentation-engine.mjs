@@ -13,6 +13,12 @@ export const statMeta=Object.freeze({
  auraDamagePerTick:meta('damage','Aura damage/tick','number','neutral'), auraTicksPerSecond:meta('tears','Aura ticks/sec','number','neutral'),
  beamDamageTicks:meta('damage','Beam ticks','number','neutral'), beamDurationSecondsApprox:meta('tears','Beam duration (s)','number','neutral'),
 });
+export const effectLineKey=text=>typeof text==='string'?text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim():'';
+export function repeatsCardMetadata(text){
+ const key=effectLineKey(text);
+ return /^(?:(?:this item |it )?(?:is |has )?(?:a )?(?:an? )?(?:item )?(?:quality|tier|q) ?[0-4](?: item| collectible| trinket| quality| tier)?|[0-4] (?:star|stars|quality|tier)(?: item| collectible| trinket)?|(?:this item |it )?(?:is |has )?(?:a )?[0-4] stars?(?: item| collectible| trinket| quality| tier)?)$/.test(key)
+  || (/^[\s*:_–—-]*(?:quality|item quality|tier|item tier)\s*[:：]?\s*[★☆⭐]+[\s.!]*$/iu.test(text));
+}
 // Map only documented bundled effects. Never infer mechanics from free-form labels.
 const effectConcepts=new Map([
  ['Adds a filled red-heart container and restores red-heart health.',['redHeart']],

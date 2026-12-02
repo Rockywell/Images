@@ -29,11 +29,13 @@ button:disabled,select:disabled{opacity:.45;cursor:default}
 .head:has(>.pool-section)>.head-label{grid-area:label}
 .head:has(>.pool-section)>.edition{grid-area:picker;justify-self:end}
 .head>.pool-section{grid-area:pools;min-width:0}
-@container(min-width:430px){
- .head:has(>.pool-section){grid-template-columns:auto minmax(110px,1fr) fit-content(198px);grid-template-areas:"art label pools"}
- .head:has(>.pool-section):has(>.edition){grid-template-areas:"art label picker" "art label pools";grid-template-rows:auto 1fr}
- .head>.pool-section{border-top:0;padding-top:0;justify-self:end}
- .head>.pool-section .pool-list{max-width:198px}
+@container(min-width:460px){
+ .head:has(>.pool-section){grid-template-columns:auto minmax(105px,max-content) minmax(32px,1fr);grid-template-areas:"art label pools"}
+ .head:has(>.pool-section):has(>.edition){grid-template-columns:auto minmax(105px,max-content) minmax(32px,1fr) auto;grid-template-areas:"art label pools picker"}
+ .head>.head-label{max-width:240px}
+ .head>.pool-section{border:0;padding:0;justify-self:center;align-self:center;width:fit-content;max-width:100%}
+ .head>.pool-section>.pool-heading{display:none}
+ .head>.pool-section .pool-list{max-width:222px;justify-content:center;margin:0}
 }
 .art-frame{display:flex;align-items:center;gap:4px;flex:none;align-self:var(--align,auto);max-width:100%;min-width:0;box-sizing:border-box}
 .art{width:var(--sprite-size,112px);aspect-ratio:1;flex:0 1 auto;display:grid;place-items:center;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
@@ -58,7 +60,6 @@ button:disabled,select:disabled{opacity:.45;cursor:default}
 .effect{align-items:flex-start;line-height:1.45}
 .effect .semantic-icon{opacity:.9}
 .stats+.effects{border-top:1px solid color-mix(in srgb,currentColor 13%,transparent);padding-top:7px;margin-top:7px}
-.effects-empty a{display:inline-block;margin-top:4px}
 .links{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;justify-content:var(--justify,flex-start)}
 a{color:inherit;text-decoration:underline}
 details{border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding-top:6px}

@@ -17,12 +17,12 @@ const cardCopyFields={
  id, description:z.string().trim().min(1).max(2400).optional().describe('Inline Markdown description: paragraphs, bullet lists, bold and italic.'),
  descriptionMode:z.enum(['append','replace']).optional().describe('Append by default; replace hides the bundled prose effects, not numeric stats. A supplied description fills an otherwise empty summary.'),
  synergies:z.string().trim().min(1).max(2400).optional().describe('Inline Markdown synergies specific to this item and edition. Does not replace canonical interaction data.'),
- statOverrides:z.partialRecord(z.enum(Object.keys(statMeta)),z.number().min(-1000000).max(1000000)).optional()
-  .describe('Verified numerical display values by known stat key, e.g. flatDamage or shotSpeed. Adds missing stats or explicitly replaces supplied keys without editing the catalog.'),
+ statOverrides:z.partialRecord(z.enum(Object.keys(statMeta).filter(k=>k!=='quality')),z.number().min(-1000000).max(1000000)).optional()
+  .describe('Verified gameplay numbers only, e.g. flatDamage, shotSpeed, or keys. Never use for quality/stars or other header metadata. Add only relevant missing values, or correct a specific sourced value.'),
  effectLines:z.array(z.strictObject({
   text:z.string().trim().min(1).max(400),
-  icon:z.enum(['effect',...Object.keys(iconDefinitions)]).optional().describe('Existing concept icon. Omit for the default sparkle.'),
- })).min(1).max(8).optional().describe('Verified additional rows inside Stats and Effects using the existing icon set.'),
+  icon:z.enum(['effect',...Object.keys(iconDefinitions).filter(k=>k!=='quality')]).optional().describe('Existing concept icon. Omit for the default sparkle.'),
+ })).min(1).max(8).optional().describe('Only new, verified gameplay mechanics: what the item does, when it triggers, and real exceptions. Do not restate shown facts, quality, pool, or type. Put strategy, context, and comparisons in description or synergies instead.'),
  synergyIds:z.array(id).min(1).max(8).optional().describe('Canonical IDs of researched synergy targets; clickable buttons open those items in the widget.'),
 };
 const cardCopyEntry=z.strictObject(cardCopyFields).refine(entry=>(entry.description||entry.synergies||entry.synergyIds||entry.effectLines||Object.keys(entry.statOverrides??{}).length)&&(!entry.descriptionMode||entry.description),{message:'Provide at least one display override; descriptionMode requires a description.'})
@@ -39,7 +39,7 @@ export const inputSchemas = {
   get_assets: z.object({ ids }),
   get_interactions: z.object({ ids:ids.min(2).max(16), edition }),
   get_unlocks: z.object({ ids, edition }),
-  render_entities: z.object({ ids, edition, patch:patch.optional(), layout:z.union([layout,z.literal('auto')]).optional(), includeInteractions:z.boolean().optional(), presentation:presentation.optional(), cardCopy:cardCopyList.optional().describe('Optional per-ID, per-render inline copy scoped to the requested edition and patch. Research missing mechanics before supplying text. Does not modify the catalog.') }),
+  render_entities: z.object({ ids, edition, patch:patch.optional(), layout:z.union([layout,z.literal('auto')]).optional(), includeInteractions:z.boolean().optional(), presentation:presentation.optional(), cardCopy:cardCopyList.optional().describe('Omit by default. Per-ID display additions scoped to the requested edition and patch, only for researched gaps, a specific correction, or requested extra material. Does not modify the catalog.') }),
   render_assets: z.strictObject({ ids, edition, patch:patch.optional(), assetId:id.optional().describe('An exact registered asset ID from get_assets; valid only when rendering a single entity. Omit to use each original sprite.'), style:style.optional() }),
 };
 
@@ -49,6 +49,7 @@ const entity=z.looseObject({id,name:z.string(),type,subtype:subtype.nullish(),id
 const asset=z.looseObject({id:z.string(),entityId:id,role:z.string(),url:z.url(),encodedPath:z.string(),mediaType:z.string(),motion:z.string()});
 const facts=z.looseObject({edition,patch:patch.nullish(),sources:z.array(z.url())});
 const status=z.enum(['not-found','indexed-only','edition-only','verified-mechanics']);
+const cardMechanics=z.object({hasStats:z.boolean(),hasEffects:z.boolean(),instruction:z.string().optional()});
 const interactionRecord=z.looseObject({ids,editions:z.array(edition),summary:z.string(),sources:z.array(z.url())});
 const interactions=z.object({edition,status:z.enum(['partial-documented','not-documented']),complete:z.literal(false),matches:z.array(interactionRecord),research:research.optional()});
 const knowledgeHeader={edition,patch:patch.nullable(),datasetRevision:revision,knowledgeRevision:z.string()};
@@ -59,7 +60,7 @@ const renderResult=z.object({schemaVersion:z.literal(1),...knowledgeHeader,layou
 export const outputSchemas={
   search_entities:z.object({datasetRevision:revision,results:z.array(z.object({query:z.string(),status:z.enum(['not-found','ambiguous','exact','candidate']),total:count,topMatches:count,matches:z.array(entity.extend({score:count}))}))}),
   list_entities:z.object({datasetRevision:revision,total:count,offset:count,nextOffset:count.nullable(),results:z.array(entity)}),
-  get_entities:z.object({...knowledgeHeader,results:z.array(z.looseObject({id,status,entity:entity.optional(),facts:facts.nullish(),assets:z.array(asset).optional()})),research:research.optional()}),
+  get_entities:z.object({...knowledgeHeader,results:z.array(z.looseObject({id,status,entity:entity.optional(),facts:facts.nullish(),assets:z.array(asset).optional(),cardMechanics:cardMechanics.optional()})),research:research.optional()}),
   get_assets:z.object({datasetRevision:revision,results:z.array(z.object({id,status:z.enum(['not-found','no-assets','found']),assets:z.array(asset)}))}),
   get_interactions:interactions,
   get_unlocks:z.object({...knowledgeHeader,results:z.array(z.object({id,status:z.enum(['verified','unknown','not-found']),unlock:z.union([z.string(),z.array(z.string())]).nullable(),sources:z.array(z.url())})),research:research.optional()}),

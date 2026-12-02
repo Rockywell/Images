@@ -1,5 +1,5 @@
 import {App} from '@modelcontextprotocol/ext-apps';
-import {project,statMeta} from '../server/engines/presentation-engine.mjs';
+import {project,statMeta,effectLineKey,repeatsCardMetadata} from '../server/engines/presentation-engine.mjs';
 import {iconShapes} from './native-icons.mjs';
 import {poolAtlasUrl,hudAtlasUrls,hudFrames} from '../server/engines/pool-icons.mjs';
 
@@ -236,9 +236,9 @@ const statOrder=['damage','tears','shotSpeed','range','speed','luck','health','r
 const damageOrder=['damageMultiplier','flatDamage','damage'];
 function statGroup(key,meta){return ['auraDamagePerTick','auraTicksPerSecond','beamDamageTicks','beamDurationSecondsApprox'].includes(key)?key:meta?.concept??key}
 function visibleStats(c,d){
- const values={...c.stats};
+ const values={...c.stats};delete values.quality;
  for(const [key,value] of Object.entries(scopedCopy(d,c)?.statOverrides??{})){
-  if(Object.hasOwn(statMeta,key)&&typeof value==='number'&&Number.isFinite(value))values[key]=value;
+  if(key!=='quality'&&Object.hasOwn(statMeta,key)&&typeof value==='number'&&Number.isFinite(value))values[key]=value;
  }
  return values;
 }
@@ -309,22 +309,15 @@ function copySection(title,text,cfg){
  flush();
  return section;
 }
-function effects(c,d,cfg,showFallback,replaceProse=false){
+function effects(c,d,cfg,replaceProse=false){
  const stored=replaceProse?[]:(c.effects??[]).map((text,i)=>{
   const concepts=c.effectConcepts?.[i]??own(c.effectConcepts,text)??[];
   return {text,icon:(Array.isArray(concepts)?concepts:[concepts])[0]};
  });
  for(const line of scopedCopy(d,c)?.effectLines??[]){
-  if(typeof line?.text==='string'&&!stored.some(x=>x.text===line.text))stored.push(line);
+  if(typeof line?.text==='string'&&line.icon!=='quality'&&!repeatsCardMetadata(line.text)&&!stored.some(x=>effectLineKey(x.text)===effectLineKey(line.text)))stored.push(line);
  }
- if(!stored.length){
-  if(!showFallback||Object.keys(visibleStats(c,d)).length||!['indexed-only','edition-only','not-found'].includes(c.status))return null;
-  const notice=style(el('div',undefined,'effects-empty muted'),cfg?.style);
-  notice.append(el('p',c.status==='not-found'?'No matching catalog item.':'No verified effect summary for this edition in the plugin.'));
-  const url=safeUrl(c.editionReference,u=>sourceHosts.has(u.hostname))??wikiUrl(c.wikiSearchUrl);
-  if(url)notice.append(openLink(url,'Check the item reference'));
-  return notice;
- }
+ if(!stored.length)return null;
  const ul=style(el('ul',undefined,'effects'),cfg?.style);
  for(const {text,icon:concept} of stored){
   const li=el('li',undefined,'effect'),icon=iconNode(concept,cfg?.icons);
@@ -361,7 +354,7 @@ function pools(c,cfg){
   list.append(item);
  }
  const section=el('section',undefined,'pool-section');
- section.append(el('h4','Item pools','section-heading'),list);
+ section.append(el('h4','Item pools','section-heading pool-heading'),list);
  return section;
 }
 function artGallery(c,cfg){
@@ -408,7 +401,7 @@ function relatedLinks(links,cls){
  }
  return row;
 }
-function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
+function part(type,c,d,cfg={},embedded=new Set(),childConfigs){
  switch(type){
   case 'sprite':return renderArt(c.sprite,c.name,wikiUrl(c.wikiUrl),wikiUrl(c.wikiSearchUrl),cfg.style,false,c.charge);
   case 'heading':return style(el('h3',c.name),cfg.style);
@@ -439,7 +432,7 @@ function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
    return section;
   }
   case 'stats':return stats(c,d,cfg);
-  case 'effects':return effects(c,d,cfg,fallback);
+  case 'effects':return effects(c,d,cfg);
   case 'pools':return pools(c,cfg);
   case 'sources':return sourceLinks(c,cfg);
   case 'alternate-art':return artGallery(c,cfg);
@@ -468,9 +461,9 @@ function part(type,c,d,cfg={},embedded=new Set(),fallback=false,childConfigs){
 function standardCard(c,d,configs=new Map(),picker=null){
  const shown=new Set(configs.get('related')?.visible===false?[]:['related']);
  const item=el('article',undefined,'card'),head=el('div',undefined,'head'),label=el('div',undefined,'head-label');
- const draw=(type,fallback=false)=>{
+ const draw=(type)=>{
   const cfg=configs.get(type);
-  return cfg?.visible===false?null:part(type,c,d,cfg,shown,fallback,configs);
+  return cfg?.visible===false?null:part(type,c,d,cfg,shown,configs);
  };
  const art=draw('sprite');if(art)head.append(art);
  for(const type of headerTypes.slice(1)){const x=draw(type);if(x)label.append(x)}
@@ -480,7 +473,7 @@ function standardCard(c,d,configs=new Map(),picker=null){
  if(head.children.length)item.append(head);
  const description=draw('description');
  const effectCfg=configs.get('effects');
- const effectRows=effectCfg?.visible===false?null:effects(c,d,effectCfg,!description,!!description&&scopedCopy(d,c)?.descriptionMode==='replace');
+ const effectRows=effectCfg?.visible===false?null:effects(c,d,effectCfg,!!description&&scopedCopy(d,c)?.descriptionMode==='replace');
  const mechanics=details('Stats and effects',true,[draw('stats'),effectRows],{expanded:configs.get('stats')?.expanded??configs.get('effects')?.expanded},c.id,'mechanics');
  if(mechanics)item.append(mechanics);
  if(description)item.append(description);
@@ -495,7 +488,7 @@ function orderedCard(c,d,configs,embedded,bespoke,picker){
  const descriptionVisible=configs.some(cfg=>cfg.type==='description'&&cfg.visible!==false);
  if(picker){const head=el('div',undefined,'inline-picker');head.append(picker);item.append(head)}
  for(const cfg of configs){
-  let node=cfg.type==='effects'?effects(c,d,cfg,false,descriptionVisible&&scopedCopy(d,c)?.descriptionMode==='replace'):part(cfg.type,c,d,cfg,embedded,false);
+  let node=cfg.type==='effects'?effects(c,d,cfg,descriptionVisible&&scopedCopy(d,c)?.descriptionMode==='replace'):part(cfg.type,c,d,cfg,embedded);
   if(node&&typeof cfg.expanded==='boolean'&&['stats','effects'].includes(cfg.type))node=details(cfg.type==='stats'?'Stats':'Effects',cfg.expanded,[node],c.id,cfg.type);
   if(node)item.append(node);
  }
